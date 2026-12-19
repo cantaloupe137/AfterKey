@@ -1,0 +1,26 @@
+{
+  "vaultId": "7d0a16a6-2652-4212-a686-c25b9b879ace",
+  "ownerId": "owner-sub",
+  "title": "畢業紀念",
+  "description": "四人專題測試",
+  "status": "DRAFT",
+  "rules": {
+    "operator": "AND",
+    "conditions": [
+      {"type": "DATE", "value": "2028-06-15T00:00:00+08:00"},
+      {"type": "APPROVAL", "required": 1}
+    ]
+  },
+  "createdAt": "2026-12-19T09:22:56.445Z",
+  "unlockedAt": null,
+  "lastCheckInAt": "2026-12-19T09:22:56.445Z",
+  "members": [
+    {"userId": "owner-sub", "name": "林小安", "canApprove": false, "isRecipient": false, "approved": false, "approvedAt": null},
+    {"userId": "member-sub", "name": "member-sub", "canApprove": true, "isRecipient": true, "approved": false, "approvedAt": null}
+  ],
+  "files": [],
+  "events": [
+    {"eventId": "2026-12-19T09:22:56.445Z#000#3116c650", "eventType": "CREATED", "userId": "owner-sub", "timestamp": "2026-12-19T09:22:56.445Z", "description": "建立草稿"},
+    {"eventId": "2026-12-19T09:22:56.445Z#001#47bf350f", "eventType": "MEMBERS_INVITED", "userId": "owner-sub", "timestamp": "2026-12-19T09:22:56.445Z", "description": "邀請 1 位成員"}
+  ]
+}

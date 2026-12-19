@@ -1,0 +1,14 @@
+{
+  "title": "畢業紀念",
+  "description": "四人專題測試",
+  "members": [{"userId": "member-sub", "canApprove": true, "isRecipient": true}],
+  "rules": {
+    "operator": "AND",
+    "conditions": [
+      {"type": "DATE", "value": "2028-06-15T00:00:00+08:00"},
+      {"type": "APPROVAL", "required": 1}
+    ]
+  },
+  "files": [],
+  "seal": false
+}
