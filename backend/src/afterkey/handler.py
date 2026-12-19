@@ -15,6 +15,8 @@ import logging
 import re
 
 from .auth import get_caller
+from .actions import change, directory
+from .storage import attachment, notification
 from .http import ApiError, error_response, json_response, parse_json_body
 from .repository import VaultRepository
 from .service import VaultService
@@ -69,6 +71,25 @@ def lambda_handler(event, context=None):
     try:
         method, template, params = _route(event or {})
         service = get_service()
+        if method == "POST" and template == "/vaults/{id}/edit":
+            return json_response(200,change(service,get_caller(event),params["id"],"edit",parse_json_body(event)))
+
+        if template == "/vaults/notifications" and method in ("GET","POST"):
+            return json_response(200, notification(get_caller(event).user_id,
+                                 parse_json_body(event) if method == "POST" else None))
+        if template == "/vaults/{id}/files/{fileId}" and method == "GET":
+            return json_response(200, attachment(service,get_caller(event),params["id"],"get",None,params["fileId"]))
+        if template in ("/vaults/{id}/upload","/vaults/{id}/files/confirm") and method == "POST":
+            return json_response(200, attachment(service,get_caller(event),params["id"],
+                                 template.split("/")[-1],parse_json_body(event)))
+
+        if method == "GET" and template == "/users":
+            get_caller(event)
+            return json_response(200, directory())
+        if method == "POST" and template in {
+            "/vaults/{id}/seal", "/vaults/{id}/approve", "/vaults/{id}/check-in", "/vaults/{id}/cancel"
+        }:
+            return json_response(200, change(service, get_caller(event), params["id"], template.split("/")[-1]))
 
         if template == "/vaults" and method == "POST":
             caller = get_caller(event)

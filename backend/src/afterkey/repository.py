@@ -99,6 +99,8 @@ class VaultRepository:
                 request = res.get("UnprocessedKeys") or None
                 if request:
                     attempt += 1
+                    if attempt >= 6:
+                        raise RuntimeError("DynamoDB read retries exhausted")
                     time.sleep(min(0.05 * 2**attempt, 1.0))
         return found
 

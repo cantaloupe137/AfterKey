@@ -1,0 +1,37 @@
+import { Link } from 'react-router-dom'
+import { formatBytes, formatDate } from '../lib/rules'
+import { listVaults, me } from '../services/api'
+import { useApi } from '../services/useApi'
+
+export default function Inbox() {
+  const { data, loading, error } = useApi(listVaults)
+  const received = (data ?? []).filter(
+    (v) => v.status === 'UNLOCKED' && (v.ownerId === me() || v.members.some((m) => m.userId === me() && m.isRecipient)),
+  )
+  return (
+    <div className="space-y-6">
+      <section>
+        <h1 className="text-2xl font-semibold text-white">收件匣</h1>
+        <p className="mt-1 text-sm text-slate-400">顯示你建立或接收的已解鎖保管箱。</p>
+      </section>
+      {error && <p role="alert">{error}</p>}
+      {loading && !data && <p className="text-sm text-slate-400">載入中…</p>}
+      {data && received.length === 0 && <div className="glass p-10 text-center text-slate-400">目前沒有已解鎖的保管箱</div>}
+      <ul className="space-y-3">
+        {received.map((v) => (
+          <li key={v.vaultId}>
+            <Link to={`/vaults/${v.vaultId}`} className="glass flex items-center justify-between gap-4 p-4 hover:border-emerald-400/40">
+              <div>
+                <p className="font-medium text-white">🔓 {v.title}</p>
+                <p className="text-xs text-slate-400">
+                  {v.files.length} 個檔案・{formatBytes(v.files.reduce((s, f) => s + f.fileSize, 0))}
+                </p>
+              </div>
+              <span className="text-xs text-emerald-300">{v.unlockedAt ? `解鎖於 ${formatDate(v.unlockedAt)}` : ''}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
