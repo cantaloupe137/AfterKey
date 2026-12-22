@@ -1,3 +1,4 @@
+import { Icon } from '../components/Midnight'
 import FileInfo from '../components/FileInfo'
 import { useLocation } from 'react-router-dom'
 import { useState } from 'react'
@@ -9,16 +10,24 @@ import EventTimeline from '../components/EventTimeline'
 import MemberList from '../components/MemberList'
 import RuleChecklist from '../components/RuleChecklist'
 import StatusBadge from '../components/StatusBadge'
-import { collectLeaves, formatDate, hasInactivity, isGroup, requiredApprovals, targetDate } from '../lib/rules'
+import { collectLeaves, evaluateRule, formatDate, hasInactivity, isGroup, requiredApprovals, targetDate } from '../lib/rules'
 import { uploadFile, approveVault, cancelVault, checkIn, getVault, me, now, sealVault } from '../services/api'
 import { useApi } from '../services/useApi'
 import { editDraft } from '../services/api'
 import RuleEditor from '../components/RuleEditor'
-import type { RuleGroup } from '../types'
+import type { RuleGroup, Vault } from '../types'
+
+function waitingForUnlock(vault: Vault) {
+  return vault.status === 'LOCKED' && vault.members.some(m => m.isRecipient) && evaluateRule(vault.rules, {
+    now: now(),
+    approvedCount: vault.members.filter(m => m.canApprove && m.approved).length,
+    lastCheckInAt: new Date(vault.lastCheckInAt ?? vault.createdAt).getTime(),
+  })
+}
 
 export default function VaultDetail() {
   const { id = '' } = useParams()
-  const { data: vault, error, loading } = useApi(() => getVault(id), [id])
+  const { data: vault, error, loading } = useApi(() => getVault(id), [id], waitingForUnlock)
   const [busy, setBusy] = useState(false)
   const [draft,setDraft] = useState<RuleGroup|null>(null)
   const [actionError, setActionError] = useState<string | null>(useLocation().state?.notice ?? null)
@@ -50,11 +59,13 @@ export default function VaultDetail() {
   const approvedCount = vault.members.filter((m) => m.approved).length
   const required = requiredApprovals(vault.rules)
   const target = targetDate(vault.rules)
-  const leaves = collectLeaves(vault.rules, {
+  const context = {
     now: now(),
     approvedCount,
     lastCheckInAt: new Date(vault.lastCheckInAt ?? vault.createdAt).getTime(),
-  })
+  }
+  const leaves = collectLeaves(vault.rules, context)
+  const pending = waitingForUnlock(vault)
   const mine = vault.members.find((m) => m.userId === me())
   const isOwner = vault.ownerId === me()
   const canApprove = vault.status === 'LOCKED' && !!mine?.canApprove && !mine.approved
@@ -85,8 +96,8 @@ export default function VaultDetail() {
             <button type="button" className="ml-3" onClick={()=>setDraft(null)}>放棄修改</button>
           </form> : <button className="mb-3 text-cyan-200" onClick={()=>setDraft(vault.rules as RuleGroup)}>編輯草稿</button>)}
         <div className="flex flex-wrap items-start gap-5">
-          <div className={`text-5xl ${unlocked ? 'unlock-pop' : 'lock-float'}`} aria-hidden>
-            {unlocked ? '🔓' : vault.status === 'CANCELLED' ? '🚫' : '🔒'}
+          <div className={`detail-symbol ${unlocked ? 'unlock-pop' : 'lock-float'}`} aria-hidden>
+            <Icon type={vault.status} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3">
@@ -101,7 +112,8 @@ export default function VaultDetail() {
           </div>
         </div>
         {unlocked && <p className="unlock-pop mt-4 text-emerald-300">條件已成立，保管箱已解鎖。</p>}
-        {vault.status === 'LOCKED' && target !== null && (
+        {pending && <p role="status" className="waiting">條件已達成，正在等待雲端解鎖。完成後會自動更新。</p>}
+        {!pending && vault.status === 'LOCKED' && target !== null && (
           <div className="mt-5">
             <Countdown target={target} />
           </div>
@@ -169,7 +181,7 @@ export default function VaultDetail() {
             <li key={f.fileId} className="flex items-center justify-between gap-3 rounded-lg bg-white/5 px-3 py-2.5">
               <FileInfo name={f.fileName} size={f.fileSize} />
               {canDownload ? <DownloadButton id={id} file={f} /> : (
-                <span className="max-w-[40%] text-right text-xs text-slate-400">{vault.status === 'UNLOCKED' ? '僅建立者與指定接收者可下載' : '尚未解鎖'}</span>
+                <span className="max-w-[40%] text-right text-xs text-slate-400">{vault.status === 'UNLOCKED' ? '僅建立者與指定接收者可下載' : pending ? '等待解鎖中…' : '尚未解鎖'}</span>
               )}
             </li>
           ))}

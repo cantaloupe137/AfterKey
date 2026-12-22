@@ -1,3 +1,4 @@
+import { Icon } from '../components/Midnight'
 import FileInfo from '../components/FileInfo'
 import DownloadButton from '../components/DownloadButton'
 import { Link } from 'react-router-dom'
@@ -13,6 +14,7 @@ export default function Inbox() {
   return (
     <div className="space-y-6">
       <section>
+        <p className="eyebrow">AFTERKEY &nbsp; / &nbsp; INBOX</p>
         <h1 className="text-2xl font-semibold text-white">收件匣</h1>
         <p className="mt-1 text-sm text-slate-400">顯示你建立或接收的已解鎖保管箱。</p>
       </section>
@@ -24,7 +26,7 @@ export default function Inbox() {
           <li key={v.vaultId} className="glass overflow-hidden">
             <Link to={`/vaults/${v.vaultId}`} className="flex items-center justify-between gap-4 p-4 hover:border-emerald-400/40">
               <div>
-                <p className="font-medium text-white">🔓 {v.title}</p>
+                <p className="font-medium text-white"><span className="mr-2 inline-flex align-middle text-emerald-300"><Icon type="UNLOCKED" /></span>{v.title}</p>
                 <p className="text-xs text-slate-400">
                   {v.files.length} 個檔案・{formatBytes(v.files.reduce((s, f) => s + f.fileSize, 0))}
                 </p>

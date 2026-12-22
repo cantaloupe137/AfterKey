@@ -1,3 +1,4 @@
+import { Icon, VaultArt } from '../components/Midnight'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import VaultCard from '../components/VaultCard'
@@ -5,9 +6,10 @@ import { listVaults, me } from '../services/api'
 import { useApi } from '../services/useApi'
 import type { Vault } from '../types'
 
-function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
+function Stat({ label, value, tone, icon }: { icon: Vault['status'] | 'ALL'; label: string; value: number; tone: string }) {
   return (
-    <div className="glass p-4">
+    <div className="glass stat p-4">
+      <span className={`stat-icon ${tone}`}><Icon type={icon} /></span>
       <p className="text-xs text-slate-400">{label}</p>
       <p className={`mt-1 text-3xl font-semibold tabular-nums ${tone}`}>{value}</p>
     </div>
@@ -40,27 +42,31 @@ export default function Dashboard() {
   const count = (s: Vault['status']) => vaults.filter((v) => v.status === s).length
 
   return (
-    <div className="space-y-8">
-      <section>
-        <h1 className="text-2xl font-semibold text-white">我的保管箱</h1>
-        <p className="mt-1 text-sm text-slate-400">系統每分鐘檢查一次解鎖條件，解鎖後請至收件匣查看。</p>
+    <div className="space-y-5">
+      <section className="glass overview">
+        <div>
+          <p className="eyebrow">AFTERKEY &nbsp; / &nbsp; OVERVIEW</p>
+          <h1>我的保管箱</h1>
+          <p className="text-sm text-slate-300">每分鐘檢查解鎖條件，已解鎖的檔案可在<Link className="text-violet-200 underline underline-offset-4" to="/inbox">收件匣</Link>下載。</p>
+        </div>
+        <VaultArt />
+      </section>
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat icon="ALL" label={showHidden ? '已隱藏' : '顯示中'} value={vaults.length} tone="text-white" />
+        <Stat icon="LOCKED" label="封存中" value={count('LOCKED')} tone="text-violet-300" />
+        <Stat icon="UNLOCKED" label="已解鎖" value={count('UNLOCKED')} tone="text-emerald-300" />
+        <Stat icon="DRAFT" label="草稿" value={count('DRAFT')} tone="text-slate-300" />
       </section>
 
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">{showHidden ? '已隱藏的保管箱' : '保管箱清單'}</h2>
         <button type="button" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}
           className="rounded-lg border border-white/15 px-3 py-2 text-sm text-violet-200 hover:bg-white/10">
           {showHidden ? '返回我的保管箱' : `已隱藏（${hiddenCount}）`}
         </button>
-        <p className="mt-2 text-xs text-slate-400">隱藏只影響此瀏覽器中你的儀表板，收件匣、通知與解鎖條件照常運作。</p>
+        {showHidden && <p className="w-full text-xs text-slate-400">隱藏只影響此瀏覽器的儀表板，收件匣、通知與解鎖條件照常運作。</p>}
         {warning && <p role="alert">{warning}</p>}
       </div>
-
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label={showHidden ? '已隱藏' : '顯示中'} value={vaults.length} tone="text-white" />
-        <Stat label="封存中" value={count('LOCKED')} tone="text-violet-300" />
-        <Stat label="已解鎖" value={count('UNLOCKED')} tone="text-emerald-300" />
-        <Stat label="草稿" value={count('DRAFT')} tone="text-slate-300" />
-      </section>
 
       {error && <p className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-200">載入失敗：{error}</p>}
       {loading && !data && <p className="text-sm text-slate-400">載入中…</p>}
@@ -79,7 +85,7 @@ export default function Dashboard() {
       )}
       <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {vaults.map((v) => (
-          <article key={v.vaultId} className="glass flex flex-col">
+          <article key={v.vaultId} className="glass vault-card flex flex-col">
             <VaultCard vault={v} />
             <button type="button" onClick={() => toggle(v.vaultId)}
               aria-label={`${showHidden ? '還原' : '隱藏'} ${v.title}`}

@@ -1,20 +1,20 @@
+import { Brand } from './Midnight'
 import { NavLink, Outlet } from 'react-router-dom'
 import { username, logout } from '../services/api'
 import Notifications from './Notifications'
 
 const link = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-1.5 text-sm transition ${isActive ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'}`
+  `rounded-lg px-3 py-1.5 text-sm transition ${isActive ? 'bg-violet-400/15 text-violet-100' : 'text-slate-400 hover:text-white'}`
 
 export default function Layout() {
 
   return (
     <>
       <div className="starfield" />
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-ink/70 backdrop-blur">
-        <div className="mx-auto flex flex-wrap gap-3 max-w-6xl items-center justify-between px-4 py-3">
+      <header className="site-header sticky top-0 z-40 border-b border-white/5 bg-ink/70 backdrop-blur">
+        <div className="header-inner mx-auto flex flex-wrap gap-3 max-w-6xl items-center justify-between px-4 py-3">
           <NavLink to="/" className="flex items-center gap-2 text-lg font-semibold text-white">
-            <span className="text-xl" aria-hidden>🗝️</span>
-            AfterKey
+            <Brand />
           </NavLink>
           <nav className="flex items-center gap-1">
             <NavLink to="/" end className={link}>
@@ -25,13 +25,13 @@ export default function Layout() {
             </NavLink>
             <NavLink
               to="/vaults/new"
-              className="ml-2 rounded-lg bg-gradient-to-r from-violet-500 to-cyan-500 px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
+              className="primary ml-2 px-3 py-2 text-sm"
             >
               ＋ 建立保管箱
             </NavLink>
           </nav>
           <Notifications />
-          <button className="text-sm text-cyan-200" onClick={logout}>{username()} · 登出</button>
+          <button className="account text-sm text-slate-300" onClick={logout}>{username()} · 登出</button>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">

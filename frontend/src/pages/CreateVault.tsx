@@ -105,6 +105,7 @@ export default function CreateVault() {
   return (
     <form className="mx-auto max-w-3xl space-y-6" onSubmit={(e) => submit(e, true)}>
       <header>
+        <p className="eyebrow">AFTERKEY &nbsp; / &nbsp; NEW VAULT</p>
         <h1 className="text-2xl font-semibold text-white">建立保管箱</h1>
         <p className="mt-1 text-sm text-slate-400">封存後，只有在解鎖條件成立時才能打開。</p>
       </header>
@@ -181,8 +182,8 @@ export default function CreateVault() {
         <button type="button" disabled={submitting || loading || !users} onClick={(e) => submit(e, false)} className="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-200 hover:bg-white/5 disabled:opacity-50">
           儲存草稿
         </button>
-        <button type="submit" disabled={submitting || loading || !users} className="rounded-lg bg-gradient-to-r from-violet-500 to-cyan-500 px-5 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50">
-          {submitting ? '封存中…' : '🔒 封存保管箱'}
+        <button type="submit" disabled={submitting || loading || !users} className="primary px-5 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50">
+          {submitting ? '封存中…' : '封存保管箱'}
         </button>
       </div>
     </form>
