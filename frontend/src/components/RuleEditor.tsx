@@ -61,7 +61,7 @@ export default function RuleEditor({ value, onChange, approverCount }: Props) {
                 value.operator === op ? 'bg-violet-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
               }`}
             >
-              {op === 'AND' ? 'AND 全部成立' : 'OR 任一成立'}
+              {op === 'AND' ? '全部成立' : '任一成立'}
             </button>
           ))}
         </div>
