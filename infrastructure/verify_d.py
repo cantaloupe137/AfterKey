@@ -78,7 +78,7 @@ def verify():
         rules={'operator':'AND','conditions':[{'type':'DATE','value':due.isoformat()},{'type':'APPROVAL','required':1}]}),expected=201)
     vid = item['vaultId']
     key = {'vaultId':vid}
-    object_key = None
+    object_keys = []
     try:
         assert item['status']=='DRAFT' and item['ownerId']==owner
         assert request(token,'/'+vid+'/edit',{'title':'Edited test'})['title']=='Edited test'
@@ -88,7 +88,7 @@ def verify():
         request(invited,prefix+'upload',info,expected=403)
         upload = request(token,prefix+'upload',info)
         info['fileId'] = upload['fileId']
-        object_key = 'vaults/'+vid+'/'+info['fileId']
+        object_keys.append('vaults/'+vid+'/'+info['fileId'])
         put = urllib.request.Request(upload['uploadUrl'],method='PUT',data=data,
               headers={'Origin':origin,'If-None-Match':'*','Content-Type':'application/octet-stream'})
         with urllib.request.urlopen(put) as res:
@@ -130,14 +130,52 @@ def verify():
         time.sleep(6)
         assert sum(e['eventType']=='UNLOCKED' for e in rows(events,vid))==1
         print('EventBridge -> SQS -> Lambda -> SNS accepted; one unlock after replay')
+        request(invited,prefix+'trash',{},expected=403)
+        request(token,prefix+'trash',{})
+        request(invited,file_path,expected=403)
+        assert not request(invited,'?trash=1')
+        row, = request(token,'?trash=1')
+        assert row['vaultId']==vid and row['previousStatus']=='UNLOCKED'
+        assert request(token,prefix+'restore',row)['status']=='UNLOCKED'
+        request(token,prefix+'reopen',{})
+        request(invited,file_path,expected=403)
+        draft = request(token,prefix+'edit',dict(title='Updated',description='Reopened draft'))
+        assert draft['status']=='DRAFT' and not any(m['approved'] for m in draft['members'])
+        for name in ('補件1.txt','補件2.txt'):
+            extra = dict(fileName=name,fileSize=len(data))
+            target=request(token,prefix+'upload',extra)
+            extra['fileId']=target['fileId']
+            object_keys.append('vaults/'+vid+'/'+extra['fileId'])
+            with urllib.request.urlopen(urllib.request.Request(target['uploadUrl'],method='PUT',data=data,
+                    headers={'If-None-Match':'*','Content-Type':'application/octet-stream'})) as res:
+                assert res.status==200
+            request(token,prefix+'files/confirm',extra)
+        assert len(request(token,prefix+'seal',{})['files'])==3
+        request(invited,prefix+'approve',{},expected=409)
+        request(token,prefix+'trash',{})
+        row, = request(token,'?trash=1')
+        assert row['vaultId']==vid
+        request(token,prefix+'purge',dict(deletedAt=row['deletedAt'],confirm=True))
+        print('Restore, reopen, supplementary files and reseal OK. Waiting for purge.')
+        for _ in range(36):
+            current=vaults.get_item(Key=key,ConsistentRead=True).get('Item',{})
+            if 'ownerId' not in current:
+                break
+            time.sleep(3)
+        assert 'ownerId' not in current
+        assert not session.client('s3').list_objects_v2(Bucket='afterkey-files-'+acct,Prefix='vaults/'+vid+'/')['KeyCount']
+        assert not any(rows(db.Table('AfterKey-'+name),vid) for name in ['Members','Events','Files'])
+        print('Purge of synthetic attachments and metadata verified')
     finally:
-        if object_key:
+        for object_key in object_keys:
             session.client('s3').delete_object(Bucket='afterkey-files-'+acct,Key=object_key)
         for name, sk in [('Events','eventId'),('Members','userId'),('Files','fileId')]:
             table = db.Table('AfterKey-'+name)
             for row in rows(table,vid):
                 table.delete_item(Key={**key,sk:row[sk]})
-        vaults.delete_item(Key=key,ConditionExpression='ownerId=:o',ExpressionAttributeValues={':o':owner})
+        current = vaults.get_item(Key=key,ConsistentRead=True).get('Item')
+        if current and current.get('ownerId')==owner:
+            vaults.delete_item(Key=key,ConditionExpression='ownerId=:o',ExpressionAttributeValues={':o':owner})
         print('Test vault removed')
 
 

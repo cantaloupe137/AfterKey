@@ -1,8 +1,9 @@
 import { Icon, VaultArt } from '../components/Midnight'
 import { useState } from 'react'
+import Trash from '../components/Trash'
 import { Link } from 'react-router-dom'
 import VaultCard from '../components/VaultCard'
-import { listVaults, me } from '../services/api'
+import { listVaults, me, lifecycle, confirmTrash } from '../services/api'
 import { useApi } from '../services/useApi'
 import type { Vault } from '../types'
 
@@ -19,12 +20,22 @@ function Stat({ label, value, tone, icon }: { icon: Vault['status'] | 'ALL'; lab
 export default function Dashboard() {
   const { data, error, loading } = useApi(listVaults)
   const key = 'afterkey.hidden.' + me()
+  const [trash, setTrash] = useState(false)
   const [showHidden, setShowHidden] = useState(false)
   const [warning, setWarning] = useState('')
   const [hidden, setHidden] = useState<Set<string>>(() => {
     try { return new Set(JSON.parse(localStorage.getItem(key) ?? '[]')) }
     catch { return new Set() }
   })
+  const [removing, setRemoving] = useState(false)
+  async function remove(v: Vault) {
+    if (!confirmTrash(v.title)) return
+    setRemoving(true)
+    setWarning('')
+    try { await lifecycle(v.vaultId, 'trash') }
+    catch (err) { setWarning(err instanceof Error ? err.message : '無法移至回收桶') }
+    finally { setRemoving(false) }
+  }
   function toggle(id: string) {
     const next = new Set(hidden)
     if (next.has(id)) next.delete(id)
@@ -51,23 +62,30 @@ export default function Dashboard() {
         </div>
         <VaultArt />
       </section>
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {!trash && <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat icon="ALL" label={showHidden ? '已隱藏' : '顯示中'} value={vaults.length} tone="text-white" />
         <Stat icon="LOCKED" label="封存中" value={count('LOCKED')} tone="text-violet-300" />
         <Stat icon="UNLOCKED" label="已解鎖" value={count('UNLOCKED')} tone="text-emerald-300" />
         <Stat icon="DRAFT" label="草稿" value={count('DRAFT')} tone="text-slate-300" />
-      </section>
+      </section>}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{showHidden ? '已隱藏的保管箱' : '保管箱清單'}</h2>
-        <button type="button" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}
+        <h2 className="text-lg font-semibold">{trash ? '回收桶' : showHidden ? '已隱藏的保管箱' : '保管箱清單'}</h2>
+        <div className="flex gap-2">
+        <button type="button" aria-pressed={trash} onClick={() => setTrash(!trash)}
+          className="rounded-lg border border-white/15 px-3 py-2 text-sm text-violet-200 hover:bg-white/10">
+          {trash ? '返回清單' : '回收桶'}
+        </button>
+        {!trash && <button type="button" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}
           className="rounded-lg border border-white/15 px-3 py-2 text-sm text-violet-200 hover:bg-white/10">
           {showHidden ? '返回我的保管箱' : `已隱藏（${hiddenCount}）`}
-        </button>
-        {showHidden && <p className="w-full text-xs text-slate-400">隱藏只影響此瀏覽器的儀表板，收件匣、通知與解鎖條件照常運作。</p>}
+        </button>}
+        </div>
+        {!trash && showHidden && <p className="w-full text-xs text-slate-400">隱藏只影響此瀏覽器的儀表板，收件匣、通知與解鎖條件照常運作。</p>}
         {warning && <p role="alert">{warning}</p>}
       </div>
 
+      {trash ? <Trash /> : <>
       {error && <p className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-200">載入失敗：{error}</p>}
       {loading && !data && <p className="text-sm text-slate-400">載入中…</p>}
 
@@ -87,14 +105,19 @@ export default function Dashboard() {
         {vaults.map((v) => (
           <article key={v.vaultId} className="glass vault-card flex flex-col">
             <VaultCard vault={v} />
-            <button type="button" onClick={() => toggle(v.vaultId)}
-              aria-label={`${showHidden ? '還原' : '隱藏'} ${v.title}`}
-              className="mx-5 mb-3 border-t border-white/10 pt-3 text-right text-sm text-violet-200 hover:text-white">
-              {showHidden ? '還原' : '隱藏'}
-            </button>
+            <div className="mx-5 mb-3 flex justify-end gap-4 border-t border-white/10 pt-3 text-sm">
+              {v.ownerId === me() && <button type="button" className="mr-auto text-rose-200" disabled={removing}
+                onClick={() => remove(v)} aria-label={`將 ${v.title} 移至回收桶`}>移至回收桶</button>}
+              <button type="button" onClick={() => toggle(v.vaultId)}
+                aria-label={`${showHidden ? '取消隱藏' : '隱藏'} ${v.title}`}
+                className="text-violet-200 hover:text-white">
+                {showHidden ? '取消隱藏' : '隱藏'}
+              </button>
+            </div>
           </article>
         ))}
       </section>
+      </>}
     </div>
   )
 }

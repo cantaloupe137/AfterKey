@@ -41,6 +41,7 @@ def to_vault(item: dict, members: list[dict], files: list[dict], events: list[di
     files = sorted(files, key=lambda f: (f.get("uploadedAt") or "", f.get("fileId", "")))
     events = sorted(events, key=lambda e: (e.get("timestamp") or "", e.get("eventId", "")))
     return {
+        **({"revision": item["revision"]} if "revision" in item else {}),
         "vaultId": item["vaultId"],
         "ownerId": owner_id,
         "title": item.get("title", ""),
@@ -160,4 +161,6 @@ class VaultService:
 
     @staticmethod
     def _can_view(caller: Caller, item: dict, members: list[dict]) -> bool:
+        if item.get("status") in ("TRASHED", "PURGING"):
+            return False
         return item.get("ownerId") == caller.user_id or any(m.get("userId") == caller.user_id for m in members)

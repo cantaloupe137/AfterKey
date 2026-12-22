@@ -15,6 +15,7 @@ import logging
 import re
 
 from .auth import get_caller
+from .lifecycle import list_trash, transition
 from .actions import change, directory
 from .storage import attachment, notification
 from .http import ApiError, error_response, json_response, parse_json_body
@@ -71,6 +72,11 @@ def lambda_handler(event, context=None):
     try:
         method, template, params = _route(event or {})
         service = get_service()
+        if method == "POST" and template in {
+            "/vaults/{id}/trash", "/vaults/{id}/restore", "/vaults/{id}/purge", "/vaults/{id}/reopen"
+        }:
+            return json_response(200, transition(service.repo, get_caller(event), params["id"],
+                                                 template.split("/")[-1], parse_json_body(event)))
         if method == "POST" and template == "/vaults/{id}/edit":
             return json_response(200,change(service,get_caller(event),params["id"],"edit",parse_json_body(event)))
 
@@ -89,13 +95,16 @@ def lambda_handler(event, context=None):
         if method == "POST" and template in {
             "/vaults/{id}/seal", "/vaults/{id}/approve", "/vaults/{id}/check-in", "/vaults/{id}/cancel"
         }:
-            return json_response(200, change(service, get_caller(event), params["id"], template.split("/")[-1]))
+            return json_response(200, change(service, get_caller(event), params["id"], template.split("/")[-1],
+                                             parse_json_body(event) if event.get("body") else {}))
 
         if template == "/vaults" and method == "POST":
             caller = get_caller(event)
             return json_response(201, service.create_vault(caller, parse_json_body(event)))
         if template == "/vaults" and method == "GET":
             caller = get_caller(event)
+            if (event.get("queryStringParameters") or {}).get("trash") == "1":
+                return json_response(200, list_trash(service.repo, caller))
             return json_response(200, service.list_vaults(caller))
         if template == "/vaults/{id}" and method == "GET":
             caller = get_caller(event)

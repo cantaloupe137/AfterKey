@@ -81,11 +81,23 @@ export async function getVault(id: string) {
   return vault
 }
 export const createVault = (input: CreateVaultInput) => request<Vault>('/vaults', input)
-async function action(id: string, op: string) {
-  try { return await request<Vault>(path(id)+'/'+op, {}) }
+async function action(id: string, op: string, body = {}) {
+  try { return await request<Vault>(path(id)+'/'+op, body) }
   finally { refresh() }
 }
-export const approveVault = (id:string) => action(id, 'approve')
+export const approveVault = (id:string, revision?:string) => action(id, 'approve', {revision})
+
+export type TrashItem = Pick<Vault,'title'|'vaultId'> & {
+  deletedAt: string; purgeAt: string; previousStatus: Vault['status']
+}
+export const listTrash = () => request<TrashItem[]>('/vaults?trash=1')
+export async function lifecycle(id: string, op: 'reopen'|'restore'|'trash'|'purge', deletedAt?: string) {
+  await request(path(id)+'/'+op, {deletedAt, confirm: op === 'purge'})
+  refresh()
+}
+export function confirmTrash(title: string) {
+  return confirm('將「'+title+'」移至回收桶？停止交付，30 天後永久刪除。已發出的下載連結最多再有效 90 秒。未儲存的修改將遺失。')
+}
 export const sealVault = (id:string) => action(id, 'seal')
 export const cancelVault = (id:string) => action(id, 'cancel')
 export const checkIn = (id:string) => action(id, 'check-in')
@@ -99,11 +111,27 @@ export const downloadFile = (id:string, fid:string) =>
 export const notifications = (email?:string) =>
   request<{state:'pending'|'active'|'off'}>('/vaults/notifications', email ? {email} : undefined)
 
-export async function uploadFile(id:string, file: File) {
+async function uploadFile(id:string, file: File) {
   const info = { fileName:file.name, fileSize:file.size }
   const {fileId,uploadUrl} = await request<{fileId:string;uploadUrl:string}>(path(id)+'/upload',info)
   const res = await fetch(uploadUrl,{method:'PUT',headers:{'If-None-Match':'*','Content-Type':'application/octet-stream'},body:file})
   if (!res.ok) throw new Error('上傳失敗，請重新選取檔案。')
   await request(path(id)+'/files/confirm',{...info,fileId})
+}
+
+export async function uploadFiles(id: string, files: File[], progress: (text: string) => void) {
+  const failed: File[] = []
+  let done = 0
+  const queue = files.slice()
+  progress('上傳中 0 / ' + files.length)
+  async function worker() {
+    for (let file = queue.shift(); file; file = queue.shift()) {
+      try { await uploadFile(id, file) }
+      catch { failed.push(file) }
+      progress('已處理 ' + (++done) + ' / ' + files.length)
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(3,files.length)},worker))
   refresh()
+  return failed
 }

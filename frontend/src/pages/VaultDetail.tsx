@@ -1,6 +1,7 @@
 import { Icon } from '../components/Midnight'
 import FileInfo from '../components/FileInfo'
-import { useLocation } from 'react-router-dom'
+import FileDrop from '../components/FileDrop'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import DownloadButton from '../components/DownloadButton'
@@ -11,7 +12,7 @@ import MemberList from '../components/MemberList'
 import RuleChecklist from '../components/RuleChecklist'
 import StatusBadge from '../components/StatusBadge'
 import { collectLeaves, evaluateRule, formatDate, hasInactivity, isGroup, requiredApprovals, targetDate } from '../lib/rules'
-import { uploadFile, approveVault, cancelVault, checkIn, getVault, me, now, sealVault } from '../services/api'
+import { confirmTrash, lifecycle, uploadFiles, approveVault, cancelVault, checkIn, getVault, me, now, sealVault } from '../services/api'
 import { useApi } from '../services/useApi'
 import { editDraft } from '../services/api'
 import RuleEditor from '../components/RuleEditor'
@@ -26,6 +27,9 @@ function waitingForUnlock(vault: Vault) {
 }
 
 export default function VaultDetail() {
+  const navigate = useNavigate()
+  const [files,setFiles] = useState<File[]>([])
+  const [progress,setProgress] = useState('')
   const { id = '' } = useParams()
   const { data: vault, error, loading } = useApi(() => getVault(id), [id], waitingForUnlock)
   const [busy, setBusy] = useState(false)
@@ -111,6 +115,21 @@ export default function VaultDetail() {
             </p>
           </div>
         </div>
+        {isOwner && <div className="mt-5 flex flex-wrap gap-3 border-t border-white/10 pt-4 text-sm">
+          {(vault.status === 'LOCKED' || unlocked) && <button type="button" disabled={busy}
+            className="primary px-4 py-2" onClick={() => {
+              if (confirm('退回草稿以修改內容或補傳檔案？原有同意將清除，重新封存後需再次同意。已下載的副本無法收回，舊連結最多再有效 90 秒。'))
+                void act(async () => {
+                  await lifecycle(id,'reopen')
+                  if (isGroup(vault.rules) && !vault.rules.conditions.some(isGroup)) setDraft(vault.rules)
+                })
+            }}>重新編輯與補件</button>}
+          <button type="button" disabled={busy} className="rounded-lg border border-rose-400/40 px-4 py-2 text-rose-200"
+            onClick={() => {
+              if (confirmTrash(vault.title))
+                void act(async () => { await lifecycle(id,'trash'); navigate('/',{replace:true}) })
+            }}>移至回收桶</button>
+        </div>}
         {unlocked && <p className="unlock-pop mt-4 text-emerald-300">條件已成立，保管箱已解鎖。</p>}
         {pending && <p role="status" className="waiting">條件已達成，正在等待雲端解鎖。完成後會自動更新。</p>}
         {!pending && vault.status === 'LOCKED' && target !== null && (
@@ -134,11 +153,11 @@ export default function VaultDetail() {
 
           <div className="flex flex-wrap gap-3">
             {canApprove && (
-              <button disabled={busy} onClick={() => act(() => approveVault(id))} className="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-medium text-white hover:bg-emerald-400 disabled:opacity-50">
+              <button disabled={busy} onClick={() => act(() => approveVault(id, vault.revision))} className="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-medium text-white hover:bg-emerald-400 disabled:opacity-50">
                 同意解鎖
               </button>
             )}
-            {vault.status === 'DRAFT' && isOwner && !draft && (
+            {vault.status === 'DRAFT' && isOwner && !draft && !files.length && (
               <button disabled={busy} onClick={() => act(() => sealVault(id))} className="rounded-lg bg-violet-500 px-5 py-2 text-sm font-medium text-white hover:bg-violet-400 disabled:opacity-50">
                 封存保管箱
               </button>
@@ -168,13 +187,15 @@ export default function VaultDetail() {
 
       <section className="glass p-5">
         <h2 className="mb-3 font-medium text-white">檔案</h2>
-        {isOwner && vault.status==='DRAFT' && <label className="mb-3 block text-sm text-cyan-200">新增附件（上限 25 MiB）
-          <input className="block max-w-full py-2" type="file" disabled={busy} onChange={e=>{
-            const file=e.target.files?.[0]
-            e.target.value=''
-            if(file) void act(()=>uploadFile(id,file))
-          }}/>
-        </label>}
+        {isOwner && vault.status==='DRAFT' && <div className="mb-4">
+          <FileDrop files={files} onChange={next => { setFiles(next); setProgress('') }} disabled={busy} progress={progress} />
+          {!!files.length && <button type="button" disabled={busy} className="primary px-4 py-2 text-sm"
+            onClick={() => act(async () => {
+              const failed = await uploadFiles(id,files,setProgress)
+              setFiles(failed)
+              setProgress(failed.length ? '有 '+failed.length+' 個檔案上傳失敗，請確認下方清單後重試。' : '已上傳 '+files.length+' 個檔案，可以繼續補件或封存。')
+            })}>{busy ? '處理中…' : '上傳選取的檔案（'+files.length+'）'}</button>}
+        </div>}
         {vault.files.length === 0 && <p className="text-sm text-slate-500">沒有檔案</p>}
         <ul className="space-y-2">
           {vault.files.map((f) => (

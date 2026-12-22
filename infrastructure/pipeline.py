@@ -17,6 +17,7 @@ try:
 except ImportError:
     from rule_engine.evaluator import eligible, reminders
 from afterkey.storage import topic_name
+from afterkey.lifecycle import cleanup
 
 
 def notify(uid, message):
@@ -34,11 +35,15 @@ def scan(event, context):
     repo = VaultRepository()
     sqs = boto3.client('sqs')
     sent = invalid = 0
+    expired = []
     now = datetime.now(timezone.utc)
     for page in repo.client.get_paginator('scan').paginate(TableName=repo.vaults_table):
         for item in page['Items']:
             v = deserialize(item)
             vid = v['vaultId']
+            if v['status'] == 'PURGING' or (v['status'] == 'TRASHED' and v['purgeAt'] <= now.isoformat(timespec='milliseconds').replace('+00:00','Z')):
+                expired.append(v)
+                continue
             try:
                 pending = v.get('status') == 'UNLOCKED' and v.get('deliveryStatus') == 'PENDING'
                 if not pending and v.get('status') != 'LOCKED':
@@ -60,6 +65,11 @@ def scan(event, context):
                 continue
             sqs.send_message(QueueUrl=os.environ['QUEUE_URL'], MessageBody=json.dumps({'vaultId': vid}))
             sent += 1
+    for v in expired:
+        try:
+            cleanup(repo, v, now.isoformat(timespec='milliseconds').replace('+00:00','Z'))
+        except Exception:
+            log.exception('Vault cleanup will retry %s', v['vaultId'])
     log.info('queued=%d invalid=%d', sent, invalid)
     return {'queued': sent, 'invalid': invalid}
 
@@ -92,9 +102,10 @@ def deliver(repo, vid):
     # Lease prevents concurrent publishes. A crash after SNS accepts can still duplicate a notice.
     try:
         client.update_item(TableName=repo.vaults_table, Key=key,
-            ConditionExpression='deliveryStatus=:pending AND (attribute_not_exists(notifyUntil) OR notifyUntil<:now)',
+            ConditionExpression='#s=:open AND deliveryStatus=:pending AND (attribute_not_exists(notifyUntil) OR notifyUntil<:now)',
+            ExpressionAttributeNames={'#s':'status'},
             UpdateExpression='SET notifyUntil=:until',
-            ExpressionAttributeValues=serialize({':pending':'PENDING',':now':int(now.timestamp()),':until':int(now.timestamp())+60}))
+            ExpressionAttributeValues=serialize({':open':'UNLOCKED',':pending':'PENDING',':now':int(now.timestamp()),':until':int(now.timestamp())+60}))
     except client.exceptions.ConditionalCheckFailedException:
         return
     # Demo topic only. Never put customer data, vault IDs or download links in a broadcast.
@@ -104,8 +115,10 @@ def deliver(repo, vid):
     result = boto3.client('sns').publish(TopicArn=os.environ['TOPIC_ARN'],
         Message='AfterKey 展示環境已完成一筆解鎖，請登入查看自己的保管箱。')
     client.update_item(TableName=repo.vaults_table, Key=key,
+        ConditionExpression='#s=:open AND deliveryStatus=:pending',
+        ExpressionAttributeNames={'#s':'status'},
         UpdateExpression='SET deliveryStatus=:done, snsMessageId=:mid REMOVE notifyUntil',
-        ExpressionAttributeValues=serialize({':done':'PUBLISHED',':mid':result['MessageId']}))
+        ExpressionAttributeValues=serialize({':open':'UNLOCKED',':pending':'PENDING',':done':'PUBLISHED',':mid':result['MessageId']}))
     log.info('Published %s',vid)
 
 

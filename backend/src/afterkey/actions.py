@@ -30,7 +30,15 @@ def change(service, caller, vid, action, body=None):
     names = {"#s": "status"}
     values = {":old": status, ":ts": ts}
     update = "SET updatedAt=:ts"
+    condition = "#s=:old"
     if action == "approve":
+        if v.get("revision") != (body.get("revision") if isinstance(body, dict) else None):
+            raise ApiError(409, "保管箱已重新編輯，請重新確認內容")
+        if v.get("revision"):
+            condition += " AND revision=:rev"
+            values[":rev"] = v["revision"]
+        else:
+            condition += " AND attribute_not_exists(revision)"
         m = next((m for m in v["members"] if m["userId"] == uid), None)
         if not m or not m["canApprove"]:
             raise ApiError(403, "沒有同意權")
@@ -69,7 +77,7 @@ def change(service, caller, vid, action, body=None):
             raise ApiError(409, "保管箱狀態已變更")
     operations.extend([
         {"Update": dict(TableName=repo.vaults_table, Key=serialize(key),
-                        ConditionExpression="#s=:old", UpdateExpression=update,
+                        ConditionExpression=condition, UpdateExpression=update,
                         ExpressionAttributeNames=names, ExpressionAttributeValues=serialize(values))},
         {"Put": dict(TableName=repo.events_table, Item=serialize(dict(key, eventId=new_event_id(ts, 0),
                      eventType=kind, userId=uid, timestamp=ts, description=description)))}

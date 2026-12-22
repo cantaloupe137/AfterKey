@@ -64,7 +64,7 @@ def automation():
         'RedrivePolicy':json.dumps({'deadLetterTargetArn':dead,'maxReceiveCount':'4'})})
     topic = sns.create_topic(Name='AfterKey-Notifications')['TopicArn']
     work = deploy('DeliverVault','pipeline.worker',{'TOPIC_ARN':topic})
-    check = deploy('CheckConditions','pipeline.scan',{'QUEUE_URL':url,'TOPIC_ARN':topic})
+    check = deploy('CheckConditions','pipeline.scan',{'QUEUE_URL':url,'TOPIC_ARN':topic,'FILES_BUCKET':'afterkey-files-'+acct})
     if not lam.list_event_source_mappings(FunctionName=work,EventSourceArn=arn)['EventSourceMappings']:
         lam.create_event_source_mapping(FunctionName=work,EventSourceArn=arn,BatchSize=5,
                                          FunctionResponseTypes=['ReportBatchItemFailures'])
@@ -125,7 +125,7 @@ def backend():
     desired = {'GET /users','GET /vaults','POST /vaults','GET /vaults/{id}'}
     desired.update({'GET /vaults/{id}/files/{fileId}','POST /vaults/{id}/upload',
                     'POST /vaults/{id}/files/confirm','GET /vaults/notifications','POST /vaults/notifications'})
-    desired.update('POST /vaults/{id}/'+a for a in ('seal','approve','cancel','check-in','edit'))
+    desired.update('POST /vaults/{id}/'+a for a in ('seal','approve','cancel','check-in','edit','trash','restore','purge','reopen'))
     for route in desired - routes:
         api.create_route(ApiId=aid,RouteKey=route,AuthorizationType='JWT',AuthorizerId=auth['AuthorizerId'],
                          Target='integrations/'+integration['IntegrationId'])

@@ -58,6 +58,7 @@ export interface Vault {
   ownerId: string
   title: string
   description: string
+  revision?: string
   status: VaultStatus
   rules: Rule
   createdAt: string

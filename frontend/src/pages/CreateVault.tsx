@@ -1,10 +1,10 @@
-import FileInfo from '../components/FileInfo'
+import FileDrop from '../components/FileDrop'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import RuleEditor from '../components/RuleEditor'
 import { validateRule } from '../lib/rules'
-import { createVault, uploadFile, sealVault, listUsers, me } from '../services/api'
+import { createVault, uploadFiles, sealVault, listUsers, me } from '../services/api'
 import { useApi } from '../services/useApi'
 import type { RuleGroup } from '../types'
 
@@ -59,7 +59,6 @@ export default function CreateVault() {
     e.preventDefault()
     const errs: string[] = []
     if (!title.trim()) errs.push('請輸入保管箱名稱')
-    // 草稿目前沒有編輯 API，避免存入永遠無法封存的規則。
     {
       errs.push(...validateRule(rules, approverCount))
       if (!(users ?? []).some((u) => draftOf(u.userId).selected && draftOf(u.userId).isRecipient)) errs.push('請至少指定一位接收者')
@@ -85,10 +84,8 @@ export default function CreateVault() {
       })
       if (files.length) {
         try {
-          for (const [i,file] of files.entries()) {
-            setProgress('上傳中 '+(i+1)+' / '+files.length)
-            await uploadFile(v.vaultId,file)
-          }
+          const failed = await uploadFiles(v.vaultId, files, setProgress)
+          if (failed.length) throw new Error('上傳失敗：'+failed.map(f=>f.name).join('、'))
           if (seal) await sealVault(v.vaultId)
         } catch (err) {
           navigate('/vaults/'+v.vaultId, {state:{notice:'已存為草稿，請確認已上傳檔案，再補上缺少的檔案並封存。'+String(err)}})
@@ -124,18 +121,8 @@ export default function CreateVault() {
 
       <section className="glass space-y-3 p-5">
         <h2 className="font-medium text-white">2. 檔案</h2>
-        <input type="file" multiple disabled={submitting} className="w-full text-sm file:mr-3 file:rounded-lg file:bg-violet-600 file:px-4 file:py-2 file:text-white" onChange={e=>setFiles(Array.from(e.target.files ?? []))}/>
-        {files.length > 0 && (
-          <ul className="divide-y divide-white/10">
-            {files.map((file, index) => (
-              <li key={index} className="py-2">
-                <FileInfo name={file.name} size={file.size} />
-              </li>
-            ))}
-          </ul>
-        )}
-        <p role="status">{progress}</p>
-        <p className="text-sm text-slate-400">每個檔案最大 25 MiB。請使用測試資料，勿上傳私人文件。</p>
+        <FileDrop files={files} onChange={setFiles} disabled={submitting} progress={progress} />
+        <p className="text-sm text-slate-400">請使用測試資料，勿上傳私人文件。</p>
       </section>
 
       <section className="glass space-y-3 p-5">
