@@ -22,7 +22,6 @@ export default function Login({ onSuccess }: { onSuccess: () => void }) {
   }
   const input = 'mt-2 block w-full rounded-xl border border-white/15 bg-ink/70 px-4 py-3 text-white focus:border-cyan-300 outline-none'
   return <main className="login-wrap">
-    <div className="starfield"/>
     <section className="login-art">
       <Brand />
       <VaultArt />

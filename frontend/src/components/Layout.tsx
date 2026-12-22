@@ -10,7 +10,6 @@ export default function Layout() {
 
   return (
     <>
-      <div className="starfield" />
       <header className="site-header sticky top-0 z-40 border-b border-white/5">
         <div className="header-inner mx-auto flex flex-wrap gap-3 max-w-6xl items-center justify-between px-4 py-3">
           <NavLink to="/" className="flex items-center gap-2 text-lg font-semibold text-white">

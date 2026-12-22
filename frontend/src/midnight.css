@@ -17,6 +17,31 @@
   background-size:247px 231px; opacity:.6;
 }
 .starfield::after { background-size:393px 314px; opacity:.48 }
+/* Only the tiny lights move. Keep both full-screen star textures static. */
+.starfield > span { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  .starfield > span {
+    display:block; position:absolute; width:4px; height:4px; border-radius:50%;
+    background:#e4efff; box-shadow:0 0 5px #adbbff,0 0 12px 2px #8262ff88;
+    animation:starlight ease-in-out infinite alternate;
+  }
+  .starfield > span:nth-child(even) {
+    width:3px; height:3px; background:#d2baff; animation-direction:alternate-reverse;
+  }
+  .starfield > span:nth-child(3n+1)::before {
+    content:""; position:absolute; inset:-5px; background:#e2eaff;
+    clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);
+  }
+}
+@media (max-width:740px) {
+  .starfield > span:nth-child(n+7) { display:none }
+}
+@keyframes starlight {
+  0% { transform:translate(-12px,22px); opacity:.22 }
+  35% { opacity:.95 }
+  65% { opacity:.36 }
+  100% { transform:translate(16px,-32px); opacity:.8 }
+}
 .glass {
   background:linear-gradient(135deg,#a4b7ff0e,transparent 58%),#111730d9;
   border:1px solid #bdc8ff26; border-radius:20px;
