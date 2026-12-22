@@ -1,3 +1,5 @@
+> 這是開發階段的模組紀錄，僅供版本對照。DigitalWill 的部署、權限設定與驗收以[根目錄 README](../README.md)為準。
+
 # AfterKey D 組員交接
 
 部署在 us-east-1。前端 https://ztpxxvqhe8.execute-api.us-east-1.amazonaws.com 已串接 Cognito 與 AWS API。後端 https://p3j73gemqg.execute-api.us-east-1.amazonaws.com 為獨立 HTTP API。
@@ -13,7 +15,7 @@
 目前 EC2 暫存部署副本在 ~/afterkey-d-stage。重新部署前從工作區 AfterKey 根目錄用 WSL 同步最新程式，EC2 重啟後先核對公網 IP。
 
 ```bash
-tar -cf - rule_engine/evaluator.py backend/src/afterkey/*.py infrastructure/{deploy_d,pipeline,verify_d}.py | ssh -i ~/.ssh/labsuser.pem ec2-user@100.62.102.27 'cd ~/afterkey-d-stage && tar -xf -'
+tar -cf - rule_engine/evaluator.py backend/src/afterkey/*.py infrastructure/{deploy_d,pipeline,verify_d}.py | ssh -i ~/.ssh/labsuser.pem ec2-user@YOUR_EC2_PUBLIC_IPV4 'cd ~/afterkey-d-stage && tar -xf -'
 ```
 
 以下在 EC2 執行。腳本限目前課堂帳號。部署會啟用排程，更新同名專案 Lambda。只部署 B 可在指令尾加 api，只部署 D 可加 workers。

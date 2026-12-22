@@ -1,3 +1,5 @@
+> 這是開發階段的模組紀錄，僅供版本對照。DigitalWill 的部署、權限設定與驗收以[根目錄 README](../README.md)為準。
+
 # AfterKey Backend — 第一階段：保管箱 API
 
 Python 3.12 + boto3，一支 Lambda 處理三條路由。資料寫入已建立好的四張 DynamoDB 表（第一階段尚未使用 S3）。

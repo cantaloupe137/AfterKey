@@ -2,4 +2,4 @@
 # 以下僅供本機測試。
 boto3==1.42.97
 pytest==8.4.2
-moto[dynamodb]>=5,<6
+moto[dynamodb,s3]>=5,<6
