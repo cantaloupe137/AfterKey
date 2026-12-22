@@ -2,7 +2,7 @@ import { Brand, VaultArt } from './components/Midnight'
 import { useState, type FormEvent } from 'react'
 import { login } from './services/api'
 
-export default function Login() {
+export default function Login({ onSuccess }: { onSuccess: () => void }) {
   const [user, setUser] = useState('')
   const [pass, setPass] = useState('')
   const [challenge, setChallenge] = useState<string>()
@@ -15,7 +15,7 @@ export default function Login() {
     try {
       const next = await login(user.trim(), pass, challenge)
       if (next) { setChallenge(next); setPass('') }
-      else location.reload()
+      else onSuccess()
     } catch (e) {
       setError(e instanceof Error ? e.message : '無法登入')
     } finally { setBusy(false) }

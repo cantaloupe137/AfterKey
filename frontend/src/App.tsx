@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Login from './Login'
 import { me } from './services/api'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
@@ -8,7 +9,8 @@ import Inbox from './pages/Inbox'
 import VaultDetail from './pages/VaultDetail'
 
 export default function App() {
-  if (!me()) return <Login />
+  const [signedIn, setSignedIn] = useState(() => !!me())
+  if (!signedIn) return <Login onSuccess={() => setSignedIn(true)} />
   return (
     <BrowserRouter>
       <Routes>

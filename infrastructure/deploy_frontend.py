@@ -1,4 +1,5 @@
 """Run on EC2 with boto3 after building frontend/dist. Only serves static assets."""
+import gzip
 import io
 from pathlib import Path
 import zipfile
@@ -19,10 +20,18 @@ def handler(event, context):
         path = '/index.html'
     if path not in FILES:
         return {'statusCode':404, 'body':'Not found'}
-    return {'statusCode':200, 'isBase64Encoded':True,
-            'headers':{'Content-Type':FILES[path], 'Cache-Control':'no-cache',
-                       'X-Content-Type-Options':'nosniff'},
-            'body':base64.b64encode(Path(path[1:]).read_bytes()).decode()}
+    asset = path.startswith('/assets/')
+    headers = {'Content-Type':FILES[path], 'X-Content-Type-Options':'nosniff',
+               'Cache-Control':'public, max-age=31536000, immutable' if asset else 'no-cache'}
+    file = Path(path[1:])
+    if asset:
+        headers['Vary'] = 'Accept-Encoding'
+        encodings = event.get('headers', {}).get('accept-encoding', '').lower()
+        if 'gzip' in (token.strip() for token in encodings.split(',')):
+            headers['Content-Encoding'] = 'gzip'
+            file = Path(path[1:]+'.gz')
+    return {'statusCode':200, 'isBase64Encoded':True, 'headers':headers,
+            'body':base64.b64encode(file.read_bytes()).decode()}
 '''
 
 def package():
@@ -37,6 +46,8 @@ def package():
     with zipfile.ZipFile(data,'w',zipfile.ZIP_DEFLATED) as z:
         for name in files:
             z.write(DIST/name,name)
+            if name.startswith('assets/'):
+                z.writestr(name+'.gz',gzip.compress((DIST/name).read_bytes(),mtime=0))
         z.writestr('site_handler.py', HANDLER % {'/'+k:v for k,v in files.items()})
     return data.getvalue()
 

@@ -55,26 +55,31 @@ export const subscribe = (fn: () => void) => {
   return () => { listeners.delete(fn) }
 }
 export const getVersion = () => version
+let lastRefresh = 0
 function refresh() {
+  lastRefresh = Date.now()
   directory = undefined
   version++
   listeners.forEach(fn => fn())
 }
 setInterval(() => { if (session && !document.hidden) refresh() }, 30000)
-window.addEventListener('focus', refresh)
+window.addEventListener('focus', () => {
+  if (session && Date.now() - lastRefresh > 5000) refresh()
+})
 
 let directory: Promise<User[]> | undefined
 export function listUsers() {
   return directory ??= request<User[]>('/users').catch(err => { directory = undefined; throw err })
 }
-async function names(vault: Vault) {
-  const users = await listUsers()
-  vault.members.forEach(m => { m.name = users.find(u => u.userId === m.userId)?.name ?? m.name })
+// The overview and inbox only use member IDs, roles and approval state.
+export const listVaults = () => request<Vault[]>('/vaults')
+const path = (id: string) => '/vaults/' + encodeURIComponent(id)
+export async function getVault(id: string) {
+  const [vault, users] = await Promise.all([request<Vault>(path(id)), listUsers()])
+  const names = new Map(users.map(user => [user.userId, user.name]))
+  vault.members.forEach(m => { m.name = names.get(m.userId) ?? m.name })
   return vault
 }
-export const listVaults = async () => Promise.all((await request<Vault[]>('/vaults')).map(names))
-const path = (id: string) => '/vaults/' + encodeURIComponent(id)
-export const getVault = async (id: string) => names(await request<Vault>(path(id)))
 export const createVault = (input: CreateVaultInput) => request<Vault>('/vaults', input)
 async function action(id: string, op: string) {
   try { return await request<Vault>(path(id)+'/'+op, {}) }
