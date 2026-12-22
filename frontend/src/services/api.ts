@@ -35,12 +35,12 @@ export async function login(user: string, pass: string, challenge?: string): Pro
   sessionStorage.setItem(storage, JSON.stringify(session))
 }
 
-async function request<T>(path: string, body?: unknown): Promise<T> {
+async function request<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(base + path, {
     method: body ? 'POST' : 'GET',
     headers: { Authorization: 'Bearer ' + session?.token, 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
-    cache: 'no-store',
+    cache: 'no-store', signal,
   })
   if (res.status === 401) logout()
   const data = await res.json()
@@ -90,7 +90,7 @@ export async function editDraft(id:string, title:string, description:string, rul
 }
 
 export const downloadFile = (id:string, fid:string) =>
-  request<{fileName:string;downloadUrl:string}>(path(id)+'/files/'+encodeURIComponent(fid))
+  request<{fileName:string;downloadUrl:string}>(path(id)+'/files/'+encodeURIComponent(fid), undefined, AbortSignal.timeout(15000))
 export const notifications = (email?:string) =>
   request<{state:'pending'|'active'|'off'}>('/vaults/notifications', email ? {email} : undefined)
 

@@ -119,7 +119,10 @@ def verify():
         print('Seconds after due',round(delay.total_seconds(),2))
         assert request(invited,'/'+vid)['status']=='UNLOCKED'
         request(outsider,file_path,expected=403)
-        with urllib.request.urlopen(request(invited,file_path)['downloadUrl']) as res:
+        download = urllib.request.Request(request(invited,file_path)['downloadUrl'], headers={'Origin':origin})
+        with urllib.request.urlopen(download) as res:
+            assert res.headers['Access-Control-Allow-Origin']==origin
+            assert res.headers['Content-Disposition'].startswith('attachment;')
             assert res.read()==data
         print('S3 download verified')
         queue = sqs.get_queue_url(QueueName='AfterKey-DeliveryQueue')['QueueUrl']

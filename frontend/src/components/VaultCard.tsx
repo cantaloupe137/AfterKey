@@ -21,7 +21,7 @@ export default function VaultCard({ vault }: { vault: Vault }) {
   return (
     <Link
       to={`/vaults/${vault.vaultId}`}
-      className="glass group block p-5 transition hover:border-violet-400/40 hover:bg-slate-900/70"
+      className="group block flex-1 rounded-xl p-5 transition hover:border-violet-400/40 hover:bg-slate-900/70"
     >
       <div className="mb-3 flex items-start justify-between gap-3">
         <h3 className="text-lg font-semibold text-white group-hover:text-violet-200">{vault.title}</h3>
@@ -45,7 +45,7 @@ export default function VaultCard({ vault }: { vault: Vault }) {
           </div>
         </div>
       )}
-      {vault.status === 'UNLOCKED' && <p className="text-xs text-emerald-300">已解鎖，可查看 {vault.files.length} 個檔案</p>}
+      {vault.status === 'UNLOCKED' && <p className="text-xs text-emerald-300">已解鎖，共 {vault.files.length} 個檔案</p>}
       {vault.status === 'DRAFT' && <p className="text-xs text-slate-500">尚未封存</p>}
     </Link>
   )

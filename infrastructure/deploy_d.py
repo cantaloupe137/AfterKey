@@ -98,7 +98,7 @@ def backend():
             raise
         rules = []
     rules = [r for r in rules if r.get('ID')!='AfterKeyUpload']
-    rules.append(dict(ID='AfterKeyUpload',AllowedOrigins=[origin],AllowedMethods=['PUT'],
+    rules.append(dict(ID='AfterKeyUpload',AllowedOrigins=[origin],AllowedMethods=['PUT','GET'],
                       AllowedHeaders=['if-none-match','content-type'],MaxAgeSeconds=300))
     s3.put_bucket_cors(Bucket=bucket,CORSConfiguration={'CORSRules':rules})
     fn = deploy('Backend','afterkey.handler.lambda_handler',{'DIRECTORY_POOL':pool,'FILES_BUCKET':bucket})

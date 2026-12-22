@@ -1,3 +1,4 @@
+import DownloadButton from '../components/DownloadButton'
 import { Link } from 'react-router-dom'
 import { formatBytes, formatDate } from '../lib/rules'
 import { listVaults, me } from '../services/api'
@@ -19,8 +20,8 @@ export default function Inbox() {
       {data && received.length === 0 && <div className="glass p-10 text-center text-slate-400">目前沒有已解鎖的保管箱</div>}
       <ul className="space-y-3">
         {received.map((v) => (
-          <li key={v.vaultId}>
-            <Link to={`/vaults/${v.vaultId}`} className="glass flex items-center justify-between gap-4 p-4 hover:border-emerald-400/40">
+          <li key={v.vaultId} className="glass overflow-hidden">
+            <Link to={`/vaults/${v.vaultId}`} className="flex items-center justify-between gap-4 p-4 hover:border-emerald-400/40">
               <div>
                 <p className="font-medium text-white">🔓 {v.title}</p>
                 <p className="text-xs text-slate-400">
@@ -29,6 +30,12 @@ export default function Inbox() {
               </div>
               <span className="text-xs text-emerald-300">{v.unlockedAt ? `解鎖於 ${formatDate(v.unlockedAt)}` : ''}</span>
             </Link>
+            {v.files.map(file => (
+              <div key={file.fileId} className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-3">
+                <span className="min-w-0 break-all text-sm text-slate-200">{file.fileName}</span>
+                <DownloadButton id={v.vaultId} file={file} />
+              </div>
+            ))}
           </li>
         ))}
       </ul>

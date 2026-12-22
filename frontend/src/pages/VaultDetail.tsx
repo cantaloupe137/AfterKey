@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import DownloadButton from '../components/DownloadButton'
 import ApprovalProgress from '../components/ApprovalProgress'
 import Countdown from '../components/Countdown'
 import EventTimeline from '../components/EventTimeline'
@@ -8,7 +9,7 @@ import MemberList from '../components/MemberList'
 import RuleChecklist from '../components/RuleChecklist'
 import StatusBadge from '../components/StatusBadge'
 import { collectLeaves, formatBytes, formatDate, hasInactivity, isGroup, requiredApprovals, targetDate } from '../lib/rules'
-import { uploadFile, approveVault, cancelVault, checkIn, downloadFile, getVault, me, now, sealVault } from '../services/api'
+import { uploadFile, approveVault, cancelVault, checkIn, getVault, me, now, sealVault } from '../services/api'
 import { useApi } from '../services/useApi'
 import { editDraft } from '../services/api'
 import RuleEditor from '../components/RuleEditor'
@@ -31,13 +32,6 @@ export default function VaultDetail() {
     } finally {
       setBusy(false)
     }
-  }
-
-  async function download(fileId: string) {
-    await act(async () => {
-      const f = await downloadFile(id, fileId)
-      window.location.assign(f.downloadUrl)
-    })
   }
 
   if (loading && !vault) return <p className="text-sm text-slate-400">載入中…</p>
@@ -172,18 +166,13 @@ export default function VaultDetail() {
         <ul className="space-y-2">
           {vault.files.map((f) => (
             <li key={f.fileId} className="flex items-center justify-between gap-3 rounded-lg bg-white/5 px-3 py-2.5">
-              <div>
+              <div className="min-w-0 break-all">
                 <p className="text-sm text-slate-100">{vault.status === 'UNLOCKED' ? f.fileName : '🔒 ' + f.fileName}</p>
                 <p className="text-xs text-slate-500">{formatBytes(f.fileSize)}</p>
               </div>
-              <button
-                disabled={!canDownload || busy}
-                onClick={() => download(f.fileId)}
-                className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-slate-200 enabled:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
-                title={canDownload ? '' : '解鎖後才能下載'}
-              >
-                下載
-              </button>
+              {canDownload ? <DownloadButton id={id} file={f} /> : (
+                <span className="text-xs text-slate-400">{vault.status === 'UNLOCKED' ? '僅建立者與指定接收者可下載' : '尚未解鎖'}</span>
+              )}
             </li>
           ))}
         </ul>
