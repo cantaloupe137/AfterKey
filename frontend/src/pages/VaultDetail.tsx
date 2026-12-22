@@ -1,3 +1,4 @@
+import FileInfo from '../components/FileInfo'
 import { useLocation } from 'react-router-dom'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -8,7 +9,7 @@ import EventTimeline from '../components/EventTimeline'
 import MemberList from '../components/MemberList'
 import RuleChecklist from '../components/RuleChecklist'
 import StatusBadge from '../components/StatusBadge'
-import { collectLeaves, formatBytes, formatDate, hasInactivity, isGroup, requiredApprovals, targetDate } from '../lib/rules'
+import { collectLeaves, formatDate, hasInactivity, isGroup, requiredApprovals, targetDate } from '../lib/rules'
 import { uploadFile, approveVault, cancelVault, checkIn, getVault, me, now, sealVault } from '../services/api'
 import { useApi } from '../services/useApi'
 import { editDraft } from '../services/api'
@@ -166,12 +167,9 @@ export default function VaultDetail() {
         <ul className="space-y-2">
           {vault.files.map((f) => (
             <li key={f.fileId} className="flex items-center justify-between gap-3 rounded-lg bg-white/5 px-3 py-2.5">
-              <div className="min-w-0 break-all">
-                <p className="text-sm text-slate-100">{vault.status === 'UNLOCKED' ? f.fileName : '🔒 ' + f.fileName}</p>
-                <p className="text-xs text-slate-500">{formatBytes(f.fileSize)}</p>
-              </div>
+              <FileInfo name={f.fileName} size={f.fileSize} />
               {canDownload ? <DownloadButton id={id} file={f} /> : (
-                <span className="text-xs text-slate-400">{vault.status === 'UNLOCKED' ? '僅建立者與指定接收者可下載' : '尚未解鎖'}</span>
+                <span className="max-w-[40%] text-right text-xs text-slate-400">{vault.status === 'UNLOCKED' ? '僅建立者與指定接收者可下載' : '尚未解鎖'}</span>
               )}
             </li>
           ))}

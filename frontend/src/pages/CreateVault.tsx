@@ -1,3 +1,4 @@
+import FileInfo from '../components/FileInfo'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -123,6 +124,15 @@ export default function CreateVault() {
       <section className="glass space-y-3 p-5">
         <h2 className="font-medium text-white">2. 檔案</h2>
         <input type="file" multiple disabled={submitting} className="w-full text-sm file:mr-3 file:rounded-lg file:bg-violet-600 file:px-4 file:py-2 file:text-white" onChange={e=>setFiles(Array.from(e.target.files ?? []))}/>
+        {files.length > 0 && (
+          <ul className="divide-y divide-white/10">
+            {files.map((file, index) => (
+              <li key={index} className="py-2">
+                <FileInfo name={file.name} size={file.size} />
+              </li>
+            ))}
+          </ul>
+        )}
         <p role="status">{progress}</p>
         <p className="text-sm text-slate-400">每個檔案最大 25 MiB。請使用測試資料，勿上傳私人文件。</p>
       </section>

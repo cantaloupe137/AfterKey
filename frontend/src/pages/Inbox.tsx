@@ -1,3 +1,4 @@
+import FileInfo from '../components/FileInfo'
 import DownloadButton from '../components/DownloadButton'
 import { Link } from 'react-router-dom'
 import { formatBytes, formatDate } from '../lib/rules'
@@ -32,7 +33,7 @@ export default function Inbox() {
             </Link>
             {v.files.map(file => (
               <div key={file.fileId} className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-3">
-                <span className="min-w-0 break-all text-sm text-slate-200">{file.fileName}</span>
+                <FileInfo name={file.fileName} size={file.fileSize} />
                 <DownloadButton id={v.vaultId} file={file} />
               </div>
             ))}
