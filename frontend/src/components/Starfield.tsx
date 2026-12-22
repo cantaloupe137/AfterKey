@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 // Keep the first six stars evenly spread on narrow screens.
 const points = [
@@ -7,21 +7,40 @@ const points = [
 ]
 
 export default function Starfield() {
-  const [paused, setPaused] = useState(document.hidden)
+  const sky = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const update = () => setPaused(document.hidden)
-    document.addEventListener('visibilitychange', update)
-    return () => document.removeEventListener('visibilitychange', update)
+    const layer = sky.current!
+    let timer: number | undefined
+    function resume() {
+      timer = undefined
+      layer.classList.toggle('paused', document.hidden)
+    }
+    function pause() {
+      if (timer === undefined) layer.classList.add('paused')
+      window.clearTimeout(timer)
+      timer = window.setTimeout(resume, 180)
+    }
+    function onVisibility() {
+      window.clearTimeout(timer)
+      resume()
+    }
+    onVisibility()
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('scroll', pause, { passive: true })
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('scroll', pause)
+    }
   }, [])
 
   return (
-    <div className="starfield" aria-hidden="true">
+    <div ref={sky} className="starfield" aria-hidden="true">
       {points.map(([x, y], i) => (
         <span key={i} style={{
           left: `${x}%`, top: `${y}%`,
           animationDelay: `-${i * 2.7}s`,
           animationDuration: `${10 + i % 5 * 2}s`,
-          animationPlayState: paused ? 'paused' : 'running',
         }} />
       ))}
     </div>

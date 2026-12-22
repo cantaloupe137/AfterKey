@@ -1,5 +1,6 @@
 #root { isolation:isolate }
 .starfield {
+  contain:strict; will-change:transform;
   position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden;
   background:
     radial-gradient(ellipse at 86% 0%, #53308c80, transparent 51%),
@@ -36,6 +37,7 @@
 @media (max-width:740px) {
   .starfield > span:nth-child(n+7) { display:none }
 }
+.starfield.paused > span { animation-play-state:paused }
 @keyframes starlight {
   0% { transform:translate(-12px,22px); opacity:.22 }
   35% { opacity:.95 }
