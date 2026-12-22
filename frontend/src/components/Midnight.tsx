@@ -1,7 +1,7 @@
 import type { VaultStatus } from '../types'
 
 export function Brand() {
-  return <span className="brand"><img src="/favicon.svg" alt="" width="36" height="36" />AfterKey</span>
+  return <span className="brand"><img src="/favicon.svg" alt="" width="36" height="36" />DigitalWill</span>
 }
 
 const icons = {

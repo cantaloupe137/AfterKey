@@ -125,6 +125,15 @@ def verify():
             assert res.headers['Content-Disposition'].startswith('attachment;')
             assert res.read()==data
         print('S3 download verified')
+        events_for = lambda user: request(user,'/'+vid)['events']
+        selected = [{'vaultId':vid,'eventId':e['eventId']} for e in events_for(token)
+                    if e['eventType'] in ('APPROVED','UNLOCKED')]
+        assert len(selected)==2
+        request(outsider,'/notifications/read',{'items':selected},expected=409)
+        request(token,'/notifications/read',{'items':selected})
+        assert sum(bool(e.get('read')) for e in events_for(token))==2
+        assert not any(e.get('read') or 'readBy' in e for e in events_for(invited))
+        print('Private notification read state verified')
         queue = sqs.get_queue_url(QueueName='AfterKey-DeliveryQueue')['QueueUrl']
         sqs.send_message(QueueUrl=queue, MessageBody=json.dumps(key))
         time.sleep(6)

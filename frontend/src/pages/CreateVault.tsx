@@ -105,7 +105,7 @@ export default function CreateVault() {
   return (
     <form className="mx-auto max-w-3xl space-y-6" onSubmit={(e) => submit(e, true)}>
       <header>
-        <p className="eyebrow">AFTERKEY &nbsp; / &nbsp; NEW VAULT</p>
+        <p className="eyebrow">DIGITALWILL &nbsp; / &nbsp; NEW VAULT</p>
         <h1 className="text-2xl font-semibold text-white">建立保管箱</h1>
         <p className="mt-1 text-sm text-slate-400">封存後，只有在解鎖條件成立時才能打開。</p>
       </header>

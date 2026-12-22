@@ -1,4 +1,4 @@
-"""AfterKey delivery workers. Bundle with backend/src/afterkey (Python 3.12)."""
+"""DigitalWill delivery workers. Bundle with backend/src/afterkey (Python 3.12)."""
 import json
 import logging
 import os
@@ -51,7 +51,7 @@ def scan(event, context):
                 if not pending and not eligible(v, repo.list_members(vid), now):
                     for marker,stage in reminders(v,now):
                         try:
-                            notify(v['ownerId'],f'AfterKey 未簽到提醒（第 {stage} 次），目前處於 24 小時緩衝期，請登入簽到。')
+                            notify(v['ownerId'],f'DigitalWill 未簽到提醒（第 {stage} 次），目前處於 24 小時緩衝期，請登入簽到。')
                             repo.client.update_item(TableName=repo.vaults_table,
                                 Key=serialize({'vaultId':vid}), UpdateExpression='ADD reminded :m',
                                 ConditionExpression='lastCheckInAt=:last',
@@ -111,9 +111,9 @@ def deliver(repo, vid):
     # Demo topic only. Never put customer data, vault IDs or download links in a broadcast.
     for member in repo.list_members(vid):
         if member.get('isRecipient'):
-            notify(member['userId'], 'AfterKey 有一個保管箱已解鎖，請登入收件匣查看。')
+            notify(member['userId'], 'DigitalWill 有一個保管箱已解鎖，請登入收件匣查看。')
     result = boto3.client('sns').publish(TopicArn=os.environ['TOPIC_ARN'],
-        Message='AfterKey 展示環境已完成一筆解鎖，請登入查看自己的保管箱。')
+        Message='DigitalWill 展示環境已完成一筆解鎖，請登入查看自己的保管箱。')
     client.update_item(TableName=repo.vaults_table, Key=key,
         ConditionExpression='#s=:open AND deliveryStatus=:pending',
         ExpressionAttributeNames={'#s':'status'},

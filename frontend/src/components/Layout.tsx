@@ -1,12 +1,15 @@
 import { Brand } from './Midnight'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { username, logout } from '../services/api'
+import { Badge, useFeed } from './NotificationFeed'
 import Notifications from './Notifications'
 
 const link = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-1.5 text-sm transition ${isActive ? 'bg-violet-400/15 text-violet-100' : 'text-slate-400 hover:text-white'}`
 
 export default function Layout() {
+  const { inbox } = useFeed()
+  const { pathname } = useLocation()
 
   return (
     <>
@@ -20,7 +23,7 @@ export default function Layout() {
               儀表板
             </NavLink>
             <NavLink to="/inbox" className={link}>
-              收件匣
+              <span className="relative">收件匣<Badge count={inbox.size} /></span>
             </NavLink>
             <NavLink
               to="/vaults/new"
@@ -34,7 +37,7 @@ export default function Layout() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <Outlet />
+        <Outlet key={pathname} />
       </main>
     </>
   )

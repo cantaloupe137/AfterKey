@@ -80,7 +80,13 @@ export async function getVault(id: string) {
   vault.members.forEach(m => { m.name = names.get(m.userId) ?? m.name })
   return vault
 }
-export const createVault = (input: CreateVaultInput) => request<Vault>('/vaults', input)
+export async function createVault(input: CreateVaultInput) {
+  const vault = await request<Vault>('/vaults', input)
+  refresh()
+  return vault
+}
+export const markNotificationsRead = (items: {vaultId:string; eventId:string}[]) =>
+  request<{count:number}>('/vaults/notifications/read', {items})
 async function action(id: string, op: string, body = {}) {
   try { return await request<Vault>(path(id)+'/'+op, body) }
   finally { refresh() }

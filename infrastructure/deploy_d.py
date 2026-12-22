@@ -124,7 +124,7 @@ def backend():
     routes = {r['RouteKey'] for r in api.get_routes(ApiId=aid)['Items']}
     desired = {'GET /users','GET /vaults','POST /vaults','GET /vaults/{id}'}
     desired.update({'GET /vaults/{id}/files/{fileId}','POST /vaults/{id}/upload',
-                    'POST /vaults/{id}/files/confirm','GET /vaults/notifications','POST /vaults/notifications'})
+                    'POST /vaults/{id}/files/confirm','GET /vaults/notifications','POST /vaults/notifications','POST /vaults/notifications/read'})
     desired.update('POST /vaults/{id}/'+a for a in ('seal','approve','cancel','check-in','edit','trash','restore','purge','reopen'))
     for route in desired - routes:
         api.create_route(ApiId=aid,RouteKey=route,AuthorizationType='JWT',AuthorizerId=auth['AuthorizerId'],

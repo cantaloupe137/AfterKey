@@ -29,7 +29,7 @@ export default function Login({ onSuccess }: { onSuccess: () => void }) {
       <p>由你決定，誰能在什麼時候開啟檔案。</p>
     </section>
     <form onSubmit={submit} className="glass login-form space-y-5">
-      <p className="eyebrow">AFTERKEY &nbsp; / &nbsp; SIGN IN</p>
+      <p className="eyebrow">DIGITALWILL &nbsp; / &nbsp; SIGN IN</p>
       <h1 className="text-2xl font-semibold text-white">{challenge ? '設定新密碼' : '登入數位保管箱'}</h1>
       <p className="text-sm leading-6 text-slate-300">{challenge ? '至少 8 碼，包含大小寫英文字母、數字及符號。' : '請使用小組帳號登入。課堂展示環境僅供測試，請勿存放私人資料。'}</p>
       <label className="block text-sm">帳號<input required autoComplete="username" disabled={!!challenge} value={user} onChange={e=>setUser(e.target.value)} className={input}/></label>

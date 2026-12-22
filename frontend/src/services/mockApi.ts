@@ -226,7 +226,7 @@ export async function downloadFile(id: string, fileId: string): Promise<{ fileNa
   if (v.ownerId !== me() && !m?.isRecipient) throw new Error('你不是這個保管箱的接收者')
   const f = v.files.find((x) => x.fileId === fileId)
   if (!f) throw new Error('找不到檔案')
-  return delay({ fileName: f.fileName, content: `AfterKey 假資料檔案：${f.fileName}\n（串接 S3 後會改為預先簽署的下載網址）\n` })
+  return delay({ fileName: f.fileName, content: `DigitalWill 假資料檔案：${f.fileName}\n（串接 S3 後會改為預先簽署的下載網址）\n` })
 }
 
 // ---- 展示用控制台 ----

@@ -34,7 +34,7 @@ def _pick(item: dict, fields: tuple[str, ...]) -> dict:
     return {f: item.get(f) for f in fields}
 
 
-def to_vault(item: dict, members: list[dict], files: list[dict], events: list[dict]) -> dict:
+def to_vault(item: dict, members: list[dict], files: list[dict], events: list[dict], viewer: str | None = None) -> dict:
     """組成前端的 Vault 型別，只輸出約定欄位。"""
     owner_id = item["ownerId"]
     members = sorted(members, key=lambda m: (m.get("userId") != owner_id, m.get("position", 0), m.get("userId", "")))
@@ -53,7 +53,9 @@ def to_vault(item: dict, members: list[dict], files: list[dict], events: list[di
         "lastCheckInAt": item.get("lastCheckInAt"),
         "members": [_pick(m, MEMBER_FIELDS) for m in members],
         "files": [_pick(f, FILE_FIELDS) for f in files],
-        "events": [_pick(e, EVENT_FIELDS) for e in events],
+        "events": [dict(_pick(e, EVENT_FIELDS), read=True)
+                   if viewer and viewer in e.get("readBy", []) else _pick(e, EVENT_FIELDS)
+                   for e in events],
     }
 
 
@@ -142,7 +144,7 @@ class VaultService:
             if not self._can_view(caller, item, members):
                 continue
             vaults.append(
-                to_vault(item, members, self.repo.list_files(item["vaultId"]), self.repo.list_events(item["vaultId"]))
+                to_vault(item, members, self.repo.list_files(item["vaultId"]), self.repo.list_events(item["vaultId"]), caller.user_id)
             )
         vaults.sort(key=lambda v: (v["createdAt"] or "", v["vaultId"]), reverse=True)
         return vaults
@@ -157,7 +159,7 @@ class VaultService:
         members = self.repo.list_members(vault_id)
         if not self._can_view(caller, item, members):
             raise ApiError(403, "你沒有權限查看這個保管箱")
-        return to_vault(item, members, self.repo.list_files(vault_id), self.repo.list_events(vault_id))
+        return to_vault(item, members, self.repo.list_files(vault_id), self.repo.list_events(vault_id), caller.user_id)
 
     @staticmethod
     def _can_view(caller: Caller, item: dict, members: list[dict]) -> bool:

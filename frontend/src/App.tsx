@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Login from './Login'
 import { me } from './services/api'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { NotificationFeed } from './components/NotificationFeed'
 import Layout from './components/Layout'
 import CreateVault from './pages/CreateVault'
 import Dashboard from './pages/Dashboard'
@@ -14,7 +15,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<Layout />}>
+        <Route element={<NotificationFeed><Layout /></NotificationFeed>}>
           <Route index element={<Dashboard />} />
           <Route path="inbox" element={<Inbox />} />
           <Route path="vaults/new" element={<CreateVault />} />

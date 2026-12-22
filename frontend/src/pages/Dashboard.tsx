@@ -4,8 +4,8 @@ import { useState } from 'react'
 import Trash from '../components/Trash'
 import { Link } from 'react-router-dom'
 import VaultCard from '../components/VaultCard'
-import { listVaults, me, lifecycle } from '../services/api'
-import { useApi } from '../services/useApi'
+import { me, lifecycle } from '../services/api'
+import { useFeed } from '../components/NotificationFeed'
 import type { Vault } from '../types'
 
 function Stat({ label, value, tone, icon }: { icon: Vault['status'] | 'ALL'; label: string; value: number; tone: string }) {
@@ -20,7 +20,7 @@ function Stat({ label, value, tone, icon }: { icon: Vault['status'] | 'ALL'; lab
 
 export default function Dashboard() {
   const { ask, notify } = useFeedback()
-  const { data, error, loading } = useApi(listVaults)
+  const { data, error, loading } = useFeed()
   const key = 'afterkey.hidden.' + me()
   const [trash, setTrash] = useState(false)
   const [showHidden, setShowHidden] = useState(false)
@@ -59,7 +59,7 @@ export default function Dashboard() {
     <div className="space-y-5">
       <section className="glass overview">
         <div>
-          <p className="eyebrow">AFTERKEY &nbsp; / &nbsp; OVERVIEW</p>
+          <p className="eyebrow">DIGITALWILL &nbsp; / &nbsp; OVERVIEW</p>
           <h1>我的保管箱</h1>
           <p className="text-sm text-slate-300">每分鐘檢查解鎖條件，已解鎖的檔案可在<Link className="text-violet-200 underline underline-offset-4" to="/inbox">收件匣</Link>下載。</p>
         </div>

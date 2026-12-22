@@ -1,0 +1,38 @@
+.bell-button {
+  display:grid; place-items:center; position:relative; width:38px; height:38px;
+  border-radius:12px; background:#9789ff12; color:#dbd6ff; border:1px solid #afa6ff35;
+}
+.bell-button:hover,.bell-button[aria-expanded=true] { background:#a594ff30; color:white }
+.unread-badge {
+  position:absolute; top:-8px; right:-8px; min-width:19px; padding:0 5px;
+  border-radius:99px; background:#d9214d; color:white; box-shadow:0 0 0 2px #10132b;
+  font:700 11px/19px system-ui; text-align:center; font-variant-numeric:tabular-nums;
+}
+nav .unread-badge { right:-16px; top:-12px; transform:scale(.92) }
+.notification-panel {
+  position:absolute; top:calc(100% + 14px); right:-38px; z-index:60;
+  display:flex; flex-direction:column; width:min(390px,calc(100vw - 24px));
+  max-height:min(650px,calc(100dvh - 86px)); overflow:auto;
+  background:linear-gradient(145deg,#232246,#101630 65%); border:1px solid #c5c1ff40;
+  border-radius:20px; box-shadow:0 18px 60px #030518ae,inset 0 1px #ffffff16;
+}
+.notice-list { overflow-y:auto; min-height:84px; border-block:1px solid #ffffff19; overscroll-behavior:contain }
+.notice-row {
+  display:grid; grid-template-columns:32px 1fr 10px; gap:10px;
+  padding:14px 16px; font-size:14px; line-height:1.65; overflow-wrap:anywhere;
+}
+.notice-row + .notice-row { border-top:1px solid #ffffff10 }
+.notice-row[data-unread=true] { background:#8274ff13 }
+.notice-row:hover,.notice-row:focus-visible { background:#a496ff25; outline-offset:-3px }
+.notice-row > span:first-child {
+  display:grid; place-items:center; height:32px; border-radius:10px; background:#ffffff0e; font-size:18px;
+}
+.unread-dot { display:inline-block; width:8px; height:8px; background:#ff547a; border-radius:50%; align-self:center; flex:none }
+@media(max-width:900px) {
+  .notification-panel { position:fixed; top:64px; right:12px; max-height:calc(100dvh - 80px) }
+  .header-inner nav { gap:10px }
+}
+@media(max-width:380px) {
+  .header-inner nav { gap:4px }
+  .header-inner nav a { padding-inline:6px }
+}

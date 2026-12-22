@@ -16,7 +16,7 @@ import re
 
 from .auth import get_caller
 from .lifecycle import list_trash, transition
-from .actions import change, directory
+from .actions import change, directory, mark_read
 from .storage import attachment, notification
 from .http import ApiError, error_response, json_response, parse_json_body
 from .repository import VaultRepository
@@ -80,6 +80,8 @@ def lambda_handler(event, context=None):
         if method == "POST" and template == "/vaults/{id}/edit":
             return json_response(200,change(service,get_caller(event),params["id"],"edit",parse_json_body(event)))
 
+        if method == "POST" and template == "/vaults/notifications/read":
+            return json_response(200, mark_read(service.repo, get_caller(event), parse_json_body(event)))
         if template == "/vaults/notifications" and method in ("GET","POST"):
             return json_response(200, notification(get_caller(event).user_id,
                                  parse_json_body(event) if method == "POST" else None))

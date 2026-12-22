@@ -87,3 +87,36 @@ def change(service, caller, vid, action, body=None):
     except repo.client.exceptions.TransactionCanceledException as exc:
         raise ApiError(409, "更新衝突，請重新整理") from exc
     return service.get_vault(caller, vid)
+
+
+def mark_read(repo, caller, body):
+    # Only mark events actually displayed. Never move a global timestamp past unseen events.
+    items = body.get("items") if isinstance(body, dict) else None
+    if not isinstance(items, list) or not 1 <= len(items) <= 40:
+        raise ApiError(400, "每次請指定 1 至 40 則通知")
+    keys = set()
+    for item in items:
+        if not isinstance(item, dict) or not all(
+            isinstance(item.get(field), str) and 0 < len(item[field]) <= 150
+            for field in ("vaultId", "eventId")
+        ):
+            raise ApiError(400, "通知格式錯誤")
+        keys.add((item["vaultId"], item["eventId"]))
+
+    operations = []
+    for vid in sorted({vid for vid, _ in keys}):
+        operations.append({"ConditionCheck": dict(
+            TableName=repo.members_table, Key=serialize(dict(vaultId=vid, userId=caller.user_id)),
+            ConditionExpression="attribute_exists(userId)")})
+    for vid, eid in sorted(keys):
+        operations.append({"Update": dict(
+            TableName=repo.events_table, Key=serialize(dict(vaultId=vid, eventId=eid)),
+            ConditionExpression="attribute_exists(eventId)",
+            UpdateExpression="ADD #read :reader",
+            ExpressionAttributeNames={"#read": "readBy"},
+            ExpressionAttributeValues=serialize({":reader": {caller.user_id}}))})
+    try:
+        repo.client.transact_write_items(TransactItems=operations)
+    except repo.client.exceptions.TransactionCanceledException as exc:
+        raise ApiError(409, "通知已變更或無存取權限，請重新整理") from exc
+    return {"count": len(keys)}

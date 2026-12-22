@@ -46,6 +46,7 @@ export interface VaultFile {
 }
 
 export interface VaultEvent {
+  read?: boolean
   eventId: string
   eventType: string
   userId: string
