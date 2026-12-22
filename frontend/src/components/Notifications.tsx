@@ -1,7 +1,9 @@
+import { useFeedback } from './Feedback'
 import { useState } from 'react'
 import { notifications } from '../services/api'
 
 export default function Notifications() {
+  const { notify } = useFeedback()
   const [open,setOpen]=useState(false)
   const [message,setMessage]=useState('')
   const [busy,setBusy]=useState(false)
@@ -9,6 +11,7 @@ export default function Notifications() {
     setBusy(true)
     try {
       const {state}=await notifications(email)
+      if (email) notify(state === 'active' ? '已訂閱解鎖通知。' : '請到信箱確認訂閱。', 'info')
       setMessage({off:'尚未訂閱',pending:'等待確認，請到信箱點選 Confirm subscription。',active:'已訂閱。可從通知信底部取消訂閱。'}[state])
     } catch(e) { setMessage(String(e)) }
     finally { setBusy(false) }

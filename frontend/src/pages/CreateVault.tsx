@@ -1,3 +1,4 @@
+import { useFeedback } from '../components/Feedback'
 import FileDrop from '../components/FileDrop'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -31,6 +32,7 @@ function defaultRules(): RuleGroup {
 }
 
 export default function CreateVault() {
+  const { notify } = useFeedback()
   const navigate = useNavigate()
   const { data: users, error: userError, loading } = useApi(listUsers)
 
@@ -92,6 +94,7 @@ export default function CreateVault() {
           return
         }
       }
+      notify(seal ? '保管箱已建立並封存。' : '已儲存為草稿。')
       navigate(`/vaults/${v.vaultId}`)
     } catch (err) {
       setErrors([err instanceof Error ? err.message : '建立失敗'])

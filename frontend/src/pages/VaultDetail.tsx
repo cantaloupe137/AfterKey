@@ -1,3 +1,4 @@
+import { trashQuestion, useFeedback } from '../components/Feedback'
 import { Icon } from '../components/Midnight'
 import FileInfo from '../components/FileInfo'
 import FileDrop from '../components/FileDrop'
@@ -12,7 +13,7 @@ import MemberList from '../components/MemberList'
 import RuleChecklist from '../components/RuleChecklist'
 import StatusBadge from '../components/StatusBadge'
 import { collectLeaves, evaluateRule, formatDate, hasInactivity, isGroup, requiredApprovals, targetDate } from '../lib/rules'
-import { confirmTrash, lifecycle, uploadFiles, approveVault, cancelVault, checkIn, getVault, me, now, sealVault } from '../services/api'
+import { lifecycle, uploadFiles, approveVault, cancelVault, checkIn, getVault, me, now, sealVault } from '../services/api'
 import { useApi } from '../services/useApi'
 import { editDraft } from '../services/api'
 import RuleEditor from '../components/RuleEditor'
@@ -27,6 +28,7 @@ function waitingForUnlock(vault: Vault) {
 }
 
 export default function VaultDetail() {
+  const { ask, notify } = useFeedback()
   const navigate = useNavigate()
   const [files,setFiles] = useState<File[]>([])
   const [progress,setProgress] = useState('')
@@ -36,13 +38,14 @@ export default function VaultDetail() {
   const [draft,setDraft] = useState<RuleGroup|null>(null)
   const [actionError, setActionError] = useState<string | null>(useLocation().state?.notice ?? null)
 
-  async function act(fn: () => Promise<unknown>) {
+  async function act(fn: () => Promise<unknown>, success?: string) {
     setBusy(true)
     setActionError(null)
     try {
       await fn()
+      if (success) notify(success)
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : '操作失敗')
+      notify(e instanceof Error ? e.message : '操作失敗', 'danger')
     } finally {
       setBusy(false)
     }
@@ -91,6 +94,7 @@ export default function VaultDetail() {
             void act(async()=>{
               await editDraft(id,String(fields.get('title')),String(fields.get('description')),draft)
               setDraft(null)
+              notify('已儲存草稿修改。')
             })
           }}>
             <input aria-label="名稱" className="w-full rounded-lg bg-slate-900 p-3" required name="title" defaultValue={vault.title}/>
@@ -117,17 +121,19 @@ export default function VaultDetail() {
         </div>
         {isOwner && <div className="mt-5 flex flex-wrap gap-3 border-t border-white/10 pt-4 text-sm">
           {(vault.status === 'LOCKED' || unlocked) && <button type="button" disabled={busy}
-            className="primary px-4 py-2" onClick={() => {
-              if (confirm('退回草稿以修改內容或補傳檔案？原有同意將清除，重新封存後需再次同意。已下載的副本無法收回，舊連結最多再有效 90 秒。'))
+            className="primary px-4 py-2" onClick={async () => {
+              if (await ask({title:'將「'+vault.title+'」退回草稿？', action:'退回草稿', tone:'warning',
+                detail:'原有同意將清除，重新封存後需再次同意。已下載的副本無法收回，舊連結最多再有效 90 秒。'}))
                 void act(async () => {
                   await lifecycle(id,'reopen')
+                  notify('已退回草稿，可以修改內容及補件。')
                   if (isGroup(vault.rules) && !vault.rules.conditions.some(isGroup)) setDraft(vault.rules)
                 })
             }}>重新編輯與補件</button>}
           <button type="button" disabled={busy} className="rounded-lg border border-rose-400/40 px-4 py-2 text-rose-200"
-            onClick={() => {
-              if (confirmTrash(vault.title))
-                void act(async () => { await lifecycle(id,'trash'); navigate('/',{replace:true}) })
+            onClick={async () => {
+              if (await ask(trashQuestion(vault.title)))
+                void act(async () => { await lifecycle(id,'trash'); navigate('/',{replace:true}) }, '已移至回收桶，30 天內可還原。')
             }}>移至回收桶</button>
         </div>}
         {unlocked && <p className="unlock-pop mt-4 text-emerald-300">條件已成立，保管箱已解鎖。</p>}
@@ -153,24 +159,27 @@ export default function VaultDetail() {
 
           <div className="flex flex-wrap gap-3">
             {canApprove && (
-              <button disabled={busy} onClick={() => act(() => approveVault(id, vault.revision))} className="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-medium text-white hover:bg-emerald-400 disabled:opacity-50">
+              <button disabled={busy} onClick={() => act(() => approveVault(id, vault.revision), '已記錄你的同意。')} className="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-medium text-white hover:bg-emerald-400 disabled:opacity-50">
                 同意解鎖
               </button>
             )}
             {vault.status === 'DRAFT' && isOwner && !draft && !files.length && (
-              <button disabled={busy} onClick={() => act(() => sealVault(id))} className="rounded-lg bg-violet-500 px-5 py-2 text-sm font-medium text-white hover:bg-violet-400 disabled:opacity-50">
+              <button disabled={busy} onClick={() => act(() => sealVault(id), '保管箱已封存。')} className="rounded-lg bg-violet-500 px-5 py-2 text-sm font-medium text-white hover:bg-violet-400 disabled:opacity-50">
                 封存保管箱
               </button>
             )}
             {vault.status === 'LOCKED' && isOwner && hasInactivity(vault.rules) && (
-              <button disabled={busy} onClick={() => act(() => checkIn(id))} className="rounded-lg border border-cyan-400/40 px-5 py-2 text-sm text-cyan-200 hover:bg-cyan-500/10 disabled:opacity-50">
+              <button disabled={busy} onClick={() => act(() => checkIn(id), '已完成本次簽到。')} className="rounded-lg border border-cyan-400/40 px-5 py-2 text-sm text-cyan-200 hover:bg-cyan-500/10 disabled:opacity-50">
                 我還在（定期確認）
               </button>
             )}
             {isOwner && (vault.status === 'LOCKED' || vault.status === 'DRAFT') && (
               <button
                 disabled={busy}
-                onClick={() => confirm('取消後無法復原，確定要取消這個保管箱嗎？') && act(() => cancelVault(id))}
+                onClick={async () => {
+                  if (await ask({title:'取消「'+vault.title+'」？', detail:'取消後將停止解鎖，無法恢復原狀態。', action:'確認取消保管箱', tone:'danger'}))
+                    await act(() => cancelVault(id), '已取消保管箱。')
+                }}
                 className="rounded-lg border border-rose-400/30 px-4 py-2 text-sm text-rose-200 hover:bg-rose-500/10 disabled:opacity-50"
               >
                 取消保管箱
@@ -193,6 +202,7 @@ export default function VaultDetail() {
             onClick={() => act(async () => {
               const failed = await uploadFiles(id,files,setProgress)
               setFiles(failed)
+              notify(failed.length ? '部分檔案未上傳，請檢查清單。' : '檔案已全部上傳。', failed.length ? 'warning' : 'success')
               setProgress(failed.length ? '有 '+failed.length+' 個檔案上傳失敗，請確認下方清單後重試。' : '已上傳 '+files.length+' 個檔案，可以繼續補件或封存。')
             })}>{busy ? '處理中…' : '上傳選取的檔案（'+files.length+'）'}</button>}
         </div>}

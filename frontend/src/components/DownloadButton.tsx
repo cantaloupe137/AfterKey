@@ -1,8 +1,10 @@
+import { useFeedback } from './Feedback'
 import { useEffect, useState } from 'react'
 import { downloadFile } from '../services/api'
 import type { VaultFile } from '../types'
 
 export default function DownloadButton({ id, file }: { id: string; file: VaultFile }) {
+  const { notify } = useFeedback()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [link, setLink] = useState('')
@@ -39,7 +41,7 @@ export default function DownloadButton({ id, file }: { id: string; file: VaultFi
       anchor.click()
       anchor.remove()
       window.setTimeout(() => URL.revokeObjectURL(anchor.href), 60000)
-      setMessage('已送出下載，請查看瀏覽器的下載清單。')
+      notify('已送出下載，請查看瀏覽器的下載清單。','info')
     } catch (err) {
       setMessage(err instanceof Error && err.name === 'Error' ? err.message : '下載未完成，請檢查連線後重試。')
     } finally {

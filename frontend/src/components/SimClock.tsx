@@ -1,3 +1,4 @@
+import { useFeedback } from './Feedback'
 import { useState, useSyncExternalStore } from 'react'
 import { advanceClock, getClockOffset, getVersion, now, resetMock, subscribe } from '../services/mockApi'
 import { formatDate } from '../lib/rules'
@@ -13,6 +14,7 @@ const STEPS: Array<{ label: string; ms: number }> = [
 
 /** 展示用「模擬時間控制台」：只影響本機假資料，不影響真實系統。 */
 export default function SimClock() {
+  const { ask } = useFeedback()
   const [open, setOpen] = useState(false)
   useSyncExternalStore(subscribe, getVersion)
   const offsetDays = Math.round(getClockOffset() / DAY)
@@ -42,8 +44,8 @@ export default function SimClock() {
             ))}
           </div>
           <button
-            onClick={() => {
-              if (confirm('要清除所有假資料並回到初始狀態嗎？')) resetMock()
+            onClick={async () => {
+              if (await ask({title:'重設假資料？',detail:'將清除所有假資料並回到初始狀態。',action:'重設',tone:'danger'})) resetMock()
             }}
             className="w-full rounded-lg border border-rose-400/30 px-2 py-1.5 text-xs text-rose-200 hover:bg-rose-500/10"
           >

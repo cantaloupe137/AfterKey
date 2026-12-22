@@ -1,9 +1,10 @@
+import { trashQuestion, useFeedback } from '../components/Feedback'
 import { Icon, VaultArt } from '../components/Midnight'
 import { useState } from 'react'
 import Trash from '../components/Trash'
 import { Link } from 'react-router-dom'
 import VaultCard from '../components/VaultCard'
-import { listVaults, me, lifecycle, confirmTrash } from '../services/api'
+import { listVaults, me, lifecycle } from '../services/api'
 import { useApi } from '../services/useApi'
 import type { Vault } from '../types'
 
@@ -18,6 +19,7 @@ function Stat({ label, value, tone, icon }: { icon: Vault['status'] | 'ALL'; lab
 }
 
 export default function Dashboard() {
+  const { ask, notify } = useFeedback()
   const { data, error, loading } = useApi(listVaults)
   const key = 'afterkey.hidden.' + me()
   const [trash, setTrash] = useState(false)
@@ -29,10 +31,10 @@ export default function Dashboard() {
   })
   const [removing, setRemoving] = useState(false)
   async function remove(v: Vault) {
-    if (!confirmTrash(v.title)) return
+    if (!await ask(trashQuestion(v.title))) return
     setRemoving(true)
     setWarning('')
-    try { await lifecycle(v.vaultId, 'trash') }
+    try { await lifecycle(v.vaultId, 'trash'); notify('已移至回收桶，30 天內可還原。') }
     catch (err) { setWarning(err instanceof Error ? err.message : '無法移至回收桶') }
     finally { setRemoving(false) }
   }
@@ -43,6 +45,7 @@ export default function Dashboard() {
     try {
       localStorage.setItem(key, JSON.stringify([...next]))
       setHidden(next)
+      notify(next.has(id) ? '已隱藏保管箱，交付設定不變。' : '已取消隱藏。', 'info')
       setWarning('')
     } catch {
       setWarning('無法儲存設定，請允許瀏覽器使用本機儲存空間。')

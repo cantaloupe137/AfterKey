@@ -95,9 +95,6 @@ export async function lifecycle(id: string, op: 'reopen'|'restore'|'trash'|'purg
   await request(path(id)+'/'+op, {deletedAt, confirm: op === 'purge'})
   refresh()
 }
-export function confirmTrash(title: string) {
-  return confirm('將「'+title+'」移至回收桶？停止交付，30 天後永久刪除。已發出的下載連結最多再有效 90 秒。未儲存的修改將遺失。')
-}
 export const sealVault = (id:string) => action(id, 'seal')
 export const cancelVault = (id:string) => action(id, 'cancel')
 export const checkIn = (id:string) => action(id, 'check-in')
