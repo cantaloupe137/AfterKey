@@ -3,6 +3,7 @@ import type { LeafCondition, Rule, RuleGroup } from '../types'
 const DAY = 24 * 60 * 60 * 1000
 
 export interface EvalContext {
+  demo?:boolean
   now: number
   approvedCount: number
   lastCheckInAt: number // 從未確認時請傳入建立時間
@@ -42,7 +43,7 @@ export function evaluateRule(rule: Rule, ctx: EvalContext): boolean {
     case 'APPROVAL':
       return rule.required > 0 && ctx.approvedCount >= rule.required
     case 'INACTIVITY':
-      return rule.days > 0 && ctx.now - ctx.lastCheckInAt >= (rule.days+1) * DAY
+      return rule.days > 0 && ctx.now - ctx.lastCheckInAt >= (rule.days+1) * (ctx.demo?60000:DAY)
   }
 }
 
@@ -62,23 +63,23 @@ export function collectLeaves(rule: Rule, ctx: EvalContext): LeafStatus[] {
         },
       ]
     case 'INACTIVITY': {
-      const idle = Math.floor((ctx.now - ctx.lastCheckInAt) / DAY)
+      const idle = Math.floor((ctx.now - ctx.lastCheckInAt) / (ctx.demo?60000:DAY))
       return [
         {
           rule,
           met,
-          title: `擁有者 ${rule.days} 天未確認＋24 小時緩衝`,
-          detail: `已 ${Math.max(idle, 0)} 天未確認`,
+          title: ctx.demo ? `擁有者 ${rule.days} 分鐘未確認＋1 分鐘緩衝` : `擁有者 ${rule.days} 天未確認＋24 小時緩衝`,
+          detail: `已 ${Math.max(idle, 0)} ${ctx.demo?'分鐘':'天'}未確認`,
         },
       ]
     }
   }
 }
 
-export function describeRule(rule: Rule): string {
+export function describeRule(rule: Rule, demo=false): string {
   if (isGroup(rule)) {
     const sep = rule.operator === 'AND' ? '，且' : '，或'
-    return rule.conditions.map(describeRule).join(sep)
+    return rule.conditions.map(c=>describeRule(c,demo)).join(sep)
   }
   switch (rule.type) {
     case 'DATE':
@@ -86,7 +87,7 @@ export function describeRule(rule: Rule): string {
     case 'APPROVAL':
       return `至少 ${rule.required} 人同意`
     case 'INACTIVITY':
-      return `擁有者 ${rule.days} 天未確認＋24 小時緩衝`
+      return demo ? `擁有者 ${rule.days} 分鐘未確認＋1 分鐘緩衝` : `擁有者 ${rule.days} 天未確認＋24 小時緩衝`
   }
 }
 

@@ -3,7 +3,9 @@ import { Icon, VaultArt } from '../components/Midnight'
 import { useState } from 'react'
 import Trash from '../components/Trash'
 import { Link } from 'react-router-dom'
+import { AllChecks } from '../components/Handoff'
 import VaultCard from '../components/VaultCard'
+import { confirmations } from '../lib/checkins'
 import { me, lifecycle } from '../services/api'
 import { useFeed } from '../components/NotificationFeed'
 import type { Vault } from '../types'
@@ -54,6 +56,7 @@ export default function Dashboard() {
   const vaults: Vault[] = (data ?? []).filter(v => hidden.has(v.vaultId) === showHidden)
   const hiddenCount = (data ?? []).filter(v => hidden.has(v.vaultId)).length
   const count = (s: Vault['status']) => vaults.filter((v) => v.status === s).length
+  const pending = vaults.filter(v => v.status === 'LOCKED' && confirmations(v).some(c => c.id === me() && !c.valid))
 
   return (
     <div className="space-y-5">
@@ -72,6 +75,12 @@ export default function Dashboard() {
         <Stat icon="DRAFT" label="草稿" value={count('DRAFT')} tone="text-slate-300" />
       </section>}
 
+      {!trash && <AllChecks vaults={data??[]}/>}
+      {!trash && pending.length > 0 && <Link to={'/vaults/' + pending[0].vaultId}
+        className="glass flex flex-wrap justify-between gap-2 p-4 text-sm">
+        <span className="text-amber-200">有 {pending.length} 個保管箱等你簽到</span>
+        <span className="text-violet-200">前往簽到 →</span>
+      </Link>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{trash ? '回收桶' : showHidden ? '已隱藏的保管箱' : '保管箱清單'}</h2>
         <div className="flex gap-2">

@@ -65,9 +65,12 @@ def automation():
     topic = sns.create_topic(Name='AfterKey-Notifications')['TopicArn']
     work = deploy('DeliverVault','pipeline.worker',{'TOPIC_ARN':topic})
     check = deploy('CheckConditions','pipeline.scan',{'QUEUE_URL':url,'TOPIC_ARN':topic,'FILES_BUCKET':'afterkey-files-'+acct})
-    if not lam.list_event_source_mappings(FunctionName=work,EventSourceArn=arn)['EventSourceMappings']:
+    mappings = lam.list_event_source_mappings(FunctionName=work,EventSourceArn=arn)['EventSourceMappings']
+    if not mappings:
         lam.create_event_source_mapping(FunctionName=work,EventSourceArn=arn,BatchSize=5,
                                          FunctionResponseTypes=['ReportBatchItemFailures'])
+    elif not any(m['State'] in ('Enabled', 'Enabling', 'Creating') for m in mappings):
+        print('WARNING: DeliveryQueue trigger is inactive. Check pending deliveries before enabling it.',flush=True)
     name = 'AfterKey-CheckSchedule'
     rule = events.put_rule(Name=name,ScheduleExpression='rate(1 minute)',State='ENABLED')
     allow(check,'Schedule','events.amazonaws.com',rule['RuleArn'])
@@ -123,9 +126,10 @@ def backend():
         integration = api.create_integration(ApiId=aid,IntegrationType='AWS_PROXY',IntegrationUri=fn,PayloadFormatVersion='2.0')
     routes = {r['RouteKey'] for r in api.get_routes(ApiId=aid)['Items']}
     desired = {'GET /users','GET /vaults','POST /vaults','GET /vaults/{id}'}
+    desired.update({'GET /vaults/profile/avatar', 'POST /vaults/profile/avatar'})
     desired.update({'GET /vaults/{id}/files/{fileId}','POST /vaults/{id}/upload',
                     'POST /vaults/{id}/files/confirm','GET /vaults/notifications','POST /vaults/notifications','POST /vaults/notifications/read'})
-    desired.update('POST /vaults/{id}/'+a for a in ('seal','approve','cancel','check-in','edit','trash','restore','purge','reopen'))
+    desired.update('POST /vaults/{id}/'+a for a in ('receive','invite','seal','approve','cancel','check-in','edit','trash','restore','purge','reopen'))
     for route in desired - routes:
         api.create_route(ApiId=aid,RouteKey=route,AuthorizationType='JWT',AuthorizerId=auth['AuthorizerId'],
                          Target='integrations/'+integration['IntegrationId'])

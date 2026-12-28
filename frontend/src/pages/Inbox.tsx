@@ -1,4 +1,5 @@
 import { Icon } from '../components/Midnight'
+import { Receipts } from '../components/Handoff'
 import FileInfo from '../components/FileInfo'
 import DownloadButton from '../components/DownloadButton'
 import { Link } from 'react-router-dom'
@@ -45,6 +46,7 @@ export default function Inbox() {
                 <DownloadButton id={v.vaultId} file={file} />
               </div>
             ))}
+            <Receipts v={v} compact/>
           </li>
         ))}
       </ul>

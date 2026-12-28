@@ -30,6 +30,8 @@ export interface User {
 }
 
 export interface VaultMember {
+  receivedAt?: string
+  confirmedAt?: string
   userId: string
   name: string
   canApprove: boolean
@@ -39,6 +41,7 @@ export interface VaultMember {
 }
 
 export interface VaultFile {
+  sha256?: string
   fileId: string
   fileName: string
   fileSize: number
@@ -54,7 +57,13 @@ export interface VaultEvent {
   description: string
 }
 
+export interface Handoff { demo?:boolean; keepDays?:number; primary?:string; backup?:string; contact?:string }
 export interface Vault {
+  handoff?:Handoff
+  expiresAt?:string
+  invitations?: {id:string; email:string; until:number; canApprove:boolean}[]
+  privateNote?: string
+  checkInMembers?: string[]
   vaultId: string
   ownerId: string
   title: string
@@ -71,6 +80,8 @@ export interface Vault {
 }
 
 export interface CreateVaultInput {
+  handoff?:Handoff
+  privateNote?: string
   title: string
   description: string
   rules: Rule

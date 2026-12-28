@@ -21,7 +21,7 @@ def list_trash(repo, caller):
                   key=lambda row: row['deletedAt'], reverse=True)
 
 
-def transition(repo, caller, vid, action, body):
+def transition(repo, caller, vid, action, body, *, expired=None):
     v = repo.get_vault(vid)
     if not v or v['status'] == 'PURGING':
         raise ApiError(404, '找不到保管箱')
@@ -34,6 +34,11 @@ def transition(repo, caller, vid, action, body):
     values = {':old': status, ':owner': caller.user_id, ':ts': ts}
     condition = '#s=:old AND ownerId=:owner'
     update = 'SET #s=:next, updatedAt=:ts'
+    if expired is not None:
+        if status!='UNLOCKED' or action!='trash':
+            raise ApiError(409,'狀態已變更')
+        condition += ' AND unlockedAt=:opened AND handoff=:cfg'
+        values.update({':opened':expired['unlockedAt'],':cfg':expired['handoff']})
     if action in ('trash', 'reopen') and status in ('DRAFT', 'LOCKED', 'UNLOCKED', 'CANCELLED'):
         # Do not race a delivery that already acquired its notification lease.
         condition += ' AND (attribute_not_exists(notifyUntil) OR notifyUntil<:now)'
@@ -41,8 +46,8 @@ def transition(repo, caller, vid, action, body):
         if action == 'trash':
             deadline = datetime.fromisoformat(ts.replace('Z', '+00:00')) + RETENTION
             values.update({':next': 'TRASHED', ':end': deadline.isoformat(timespec='milliseconds').replace('+00:00','Z')})
-            update += ', previousStatus=:old, deletedAt=:ts, purgeAt=:end'
-            description = '移至回收桶'
+            update += ', previousStatus=:old, deletedAt=:ts, purgeAt=:end REMOVE invites'
+            description = '保存期限已到，自動移至回收桶' if expired else '移至回收桶'
         else:
             if status not in ('LOCKED', 'UNLOCKED'):
                 raise ApiError(409, '僅封存中或已解鎖的保管箱可重新編輯')
@@ -53,7 +58,7 @@ def transition(repo, caller, vid, action, body):
                 ops.append({'Update': dict(TableName=repo.members_table,
                     Key=serialize(dict(key, userId=m['userId'])),
                     ConditionExpression='attribute_exists(userId)',
-                    UpdateExpression='SET approved=:no REMOVE approvedAt',
+                    UpdateExpression='SET approved=:no REMOVE approvedAt, confirmedAt, receivedAt',
                     ExpressionAttributeValues=serialize({':no': False}))})
             description = '退回草稿，清除原有同意，重新封存後需再次同意'
     elif status == 'TRASHED' and action in ('restore', 'purge'):
@@ -67,6 +72,8 @@ def transition(repo, caller, vid, action, body):
             condition += ' AND purgeAt>:ts'
             values[':next'] = v['previousStatus']
             update += ' REMOVE previousStatus, deletedAt, purgeAt'
+            if v['previousStatus']=='UNLOCKED' and v.get('handoff',{}).get('keepDays'):
+                update += ', handoff.keepDays'
             description = '從回收桶還原'
         else:
             if body.get('confirm') is not True:

@@ -1,6 +1,8 @@
+import AccountMenu from './AccountMenu'
 import { Brand } from './Midnight'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { username, logout } from '../services/api'
+import { username, avatarRequest, getDisplayName } from '../services/api'
+import { useEffect, useState } from 'react'
 import { Badge, useFeed } from './NotificationFeed'
 import Notifications from './Notifications'
 
@@ -10,6 +12,20 @@ const link = ({ isActive }: { isActive: boolean }) =>
 export default function Layout() {
   const { inbox } = useFeed()
   const { pathname } = useLocation()
+  const [image, setImage] = useState<string | null>()
+  useEffect(() => {
+    let current = true
+    avatarRequest().then(result => { if (current) setImage(result.image) })
+      .catch(() => { if (current) setImage('') })
+    return () => { current = false }
+  }, [])
+  const [label, setLabel] = useState(username)
+  useEffect(() => {
+    if (pathname === '/profile') return
+    let current = true
+    getDisplayName().then(value => { if (current) setLabel(value) }).catch(() => {})
+    return () => { current = false }
+  }, [pathname === '/profile'])
 
   return (
     <>
@@ -33,11 +49,11 @@ export default function Layout() {
             </NavLink>
           </nav>
           <Notifications />
-          <button className="account text-sm text-slate-300" onClick={logout}>{username()} · 登出</button>
+          <AccountMenu image={image} label={label}/>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <Outlet key={pathname} />
+        <Outlet key={pathname} context={{setLabel, image, setImage}} />
       </main>
     </>
   )

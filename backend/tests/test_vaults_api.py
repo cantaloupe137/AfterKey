@@ -28,7 +28,7 @@ def test_create_draft_returns_full_vault(dynamodb):
     assert status == 201
     assert set(vault) == {
         "vaultId", "ownerId", "title", "description", "status", "rules", "createdAt",
-        "unlockedAt", "lastCheckInAt", "members", "files", "events",
+        "unlockedAt", "lastCheckInAt", "members", "files", "events", "checkInMembers",
     }
     assert vault["ownerId"] == OWNER
     assert vault["status"] == "DRAFT"

@@ -15,12 +15,14 @@ function useFeedData() {
       return v.events.flatMap(event => {
         const { eventType, timestamp, eventId } = event
         const unlocked = eventType === 'UNLOCKED'
-        if (!unlocked && (event.userId === me() || !['APPROVED','SEALED','REOPEN','CANCELLED'].includes(eventType))) return []
+        if (eventType==='EMERGENCY' && me()!==v.handoff?.contact && me()!==v.ownerId) return []
+        if (!unlocked && (event.userId === me() || !['RECEIVED','EMERGENCY','BACKUP_ACTIVE','APPROVED','SEALED','REOPEN','CANCELLED','MEMBER_CHECK_IN'].includes(eventType))) return []
         const key = v.vaultId + '/' + eventId
         const read = !!event.read || saved.has(key)
         if (unlocked && recipient && !read && v.status === 'UNLOCKED' && timestamp === v.unlockedAt) inbox.add(v.vaultId)
         return [{ key, read, vaultId:v.vaultId, title:v.title, eventId, timestamp, eventType,
-          text:unlocked ? '保管箱已解鎖' : event.description }]
+          text:unlocked ? '保管箱已解鎖' : eventType === 'MEMBER_CHECK_IN'
+            ? (v.members.find(m => m.userId === event.userId)?.name ?? '成員') + ' 已簽到' : event.description }]
       })
     }).sort((a,b) => b.timestamp.localeCompare(a.timestamp))
     return { messages, inbox }

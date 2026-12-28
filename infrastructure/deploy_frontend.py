@@ -16,7 +16,7 @@ FILES = %r
 
 def handler(event, context):
     path = event['requestContext']['http']['path']
-    if re.fullmatch(r'/(?:inbox/?|vaults/[a-zA-Z0-9_-]+/?)?', path):
+    if re.fullmatch(r'/(?:(?:inbox|profile|verify|vaults/[a-zA-Z0-9_-]+)/?)?', path):
         path = '/index.html'
     if path not in FILES:
         return {'statusCode':404, 'body':'Not found'}

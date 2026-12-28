@@ -29,7 +29,23 @@ DigitalWill 讓建立者把檔案與私人留言放進保管箱，設定交付�
 
 ## 1. 建置與測試
 
-準備 Python 3.12（含 venv）、Node.js 22.12 以上及 npm。在專案根目錄使用 Bash（WSL 或 Linux）執行。
+準備 Python 3.12（含 venv）、Node.js 22.12 以上及 npm。在專案根目錄依環境選一組指令。若使用 WSL，請在 Linux 內安裝 Python 和 Node.js，避免與 Windows 共用虛擬環境及 node_modules。
+
+### Windows PowerShell
+
+確認 `python --version` 顯示 3.12。啟用 UTF-8 可避免 pip 使用 CP950 讀取中文註解時失敗。
+
+```powershell
+$env:PYTHONUTF8 = "1"
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q backend/tests infrastructure
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+Get-Item frontend/dist/index.html | Select-Object Length
+```
+
+### Bash（WSL 或 Linux）
 
 ```bash
 python3.12 -m venv .venv
@@ -44,6 +60,8 @@ test -s frontend/dist/index.html
 可用 `npm --prefix frontend run dev` 預覽介面。正式 API 與 S3 限制跨來源存取，完整流程請在部署後的 HTTPS 網站測試。
 
 ## 2. 確認 AWS 環境
+
+以下部署指令使用 Bash。若在 Windows 建置，可從 WSL 將建置結果同步至 EC2，再於 EC2 部署。
 
 啟動 Learner Lab，準備 AWS CLI v2、有效的 AWS 身分與 `LabRole`。本機已有權限可沿用上一步的虛擬環境。若透過 EC2 部署，先依[部署詳解第 1 節](docs/deployment.md)同步程式與建置結果，再於 EC2 執行後續指令。
 

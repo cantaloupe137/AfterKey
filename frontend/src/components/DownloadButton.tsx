@@ -1,6 +1,6 @@
 import { useFeedback } from './Feedback'
 import { useEffect, useState } from 'react'
-import { downloadFile } from '../services/api'
+import { downloadFile, sha256 } from '../services/api'
 import type { VaultFile } from '../types'
 
 export default function DownloadButton({ id, file }: { id: string; file: VaultFile }) {
@@ -23,7 +23,7 @@ export default function DownloadButton({ id, file }: { id: string; file: VaultFi
     try {
       const { downloadUrl, fileName } = await downloadFile(id, file.fileId)
       if (!downloadUrl || new URL(downloadUrl).protocol !== 'https:') throw new Error('下載連結無效，請重試。')
-      setLink(downloadUrl)
+      if (!file.sha256) setLink(downloadUrl)
       const response = await fetch(downloadUrl, { credentials: 'omit', signal: AbortSignal.timeout(60000) })
       if (!response.ok) {
         setLink('')
@@ -34,6 +34,10 @@ export default function DownloadButton({ id, file }: { id: string; file: VaultFi
         setLink('')
         throw new Error('檔案大小不符，請重新下載。')
       }
+      if (file.sha256) {
+        if (await sha256(blob)!==file.sha256) throw new Error('SHA-256 驗證失敗，已停止下載。')
+        setMessage('SHA-256 驗證通過')
+      } else setMessage('舊檔無摘要，僅核對大小')
       const anchor = document.createElement('a')
       anchor.href = URL.createObjectURL(blob)
       anchor.download = fileName
@@ -55,7 +59,7 @@ export default function DownloadButton({ id, file }: { id: string; file: VaultFi
         className="whitespace-nowrap rounded-lg border border-white/20 px-3 py-1.5 text-white hover:bg-white/10 disabled:opacity-60">
         {busy ? '下載中…' : '下載'}
       </button>
-      <p role="status" className="max-w-60">{message}</p>
+      <p role="status" className="max-w-60">{message || (file.sha256?'下載時驗證 SHA-256':'舊檔無摘要')}</p>
       {link && <a href={link} target="_blank" rel="noreferrer" className="inline-block mt-1 text-emerald-300 underline">沒反應？直接下載</a>}
     </div>
   )

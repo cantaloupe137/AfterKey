@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="'Noto Sans TC','Microsoft JhengHei',sans-serif"><title>DigitalWill 系統架構圖</title><defs><marker id="v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B6AEFF"/></marker></defs>
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#73E8CF"/></marker></defs>
+<rect x="340" y="88" width="1540" height="870" rx="22" fill="none" stroke="#46507F" stroke-width="2.5" stroke-dasharray="12 8"/>
+<text x="364" y="124" font-size="23" fill="#F2F3FC" font-weight="700" text-anchor="start">AWS 雲端（us-east-1）</text>
+<rect x="370" y="145" width="520" height="150" rx="16" fill="#11173A" stroke="#46507F" stroke-width="1.5"/>
+<text x="390" y="177" font-size="21" fill="#F2F3FC" font-weight="700" text-anchor="start">網站</text>
+<rect x="910" y="145" width="490" height="150" rx="16" fill="#11173A" stroke="#46507F" stroke-width="1.5"/>
+<text x="930" y="177" font-size="21" fill="#F2F3FC" font-weight="700" text-anchor="start">監控</text>
+<rect x="370" y="315" width="1030" height="285" rx="16" fill="#11173A" stroke="#46507F" stroke-width="1.5"/>
+<text x="390" y="347" font-size="21" fill="#F2F3FC" font-weight="700" text-anchor="start">使用者操作</text>
+<rect x="370" y="620" width="1030" height="320" rx="16" fill="#11173A" stroke="#46507F" stroke-width="1.5"/>
+<text x="390" y="652" font-size="21" fill="#F2F3FC" font-weight="700" text-anchor="start">自動檢查與交付</text>
+<rect x="1480" y="145" width="370" height="795" rx="16" fill="#11173A" stroke="#46507F" stroke-width="1.5"/>
+<text x="1500" y="177" font-size="21" fill="#F2F3FC" font-weight="700" text-anchor="start">資料與通知</text>
+<rect x="40" y="190" width="230" height="386" rx="12" fill="#1A2048" stroke="#B6AEFF" stroke-width="2.5"/>
+<text x="155.0" y="338.0" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">使用者瀏覽器</text>
+<text x="155.0" y="366.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">React 網頁</text>
+<text x="155.0" y="393.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle"></text>
+<text x="155.0" y="420.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">建立者、同意者</text>
+<text x="155.0" y="447.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">接收者</text>
+<rect x="390" y="192" width="210" height="86" rx="12" fill="#1A2048" stroke="#B6AEFF" stroke-width="2.5"/>
+<text x="495.0" y="230.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">API Gateway</text>
+<text x="495.0" y="258.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">網站入口</text>
+<rect x="650" y="192" width="210" height="86" rx="12" fill="#1A2048" stroke="#B6AEFF" stroke-width="2.5"/>
+<text x="755.0" y="230.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">Lambda</text>
+<text x="755.0" y="258.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">提供網頁檔案</text>
+<rect x="930" y="192" width="450" height="86" rx="12" fill="#1A2048" stroke="#B6AEFF" stroke-width="2.5"/>
+<text x="1155.0" y="230.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">CloudWatch</text>
+<text x="1155.0" y="258.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">收集四支 Lambda 的日誌</text>
+<rect x="390" y="360" width="210" height="86" rx="12" fill="#1A2048" stroke="#B6AEFF" stroke-width="2.5"/>
+<text x="495.0" y="398.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">Cognito</text>
+<text x="495.0" y="426.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">註冊、登入</text>
+<rect x="390" y="496" width="210" height="86" rx="12" fill="#1A2048" stroke="#B6AEFF" stroke-width="2.5"/>
+<text x="495.0" y="534.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">API Gateway</text>
+<text x="495.0" y="562.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">驗證 JWT</text>
+<rect x="650" y="496" width="210" height="86" rx="12" fill="#1A2048" stroke="#B6AEFF" stroke-width="2.5"/>
+<text x="755.0" y="534.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">後端 Lambda</text>
+<text x="755.0" y="562.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">檢查身分與權限</text>
+<rect x="390" y="736" width="210" height="86" rx="12" fill="#1A2048" stroke="#73E8CF" stroke-width="2.5"/>
+<text x="495.0" y="774.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">EventBridge</text>
+<text x="495.0" y="802.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">每分鐘觸發</text>
+<rect x="650" y="736" width="210" height="86" rx="12" fill="#1A2048" stroke="#73E8CF" stroke-width="2.5"/>
+<text x="755.0" y="774.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">檢查 Lambda</text>
+<text x="755.0" y="802.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">判定條件與期限</text>
+<rect x="910" y="736" width="210" height="86" rx="12" fill="#1A2048" stroke="#73E8CF" stroke-width="2.5"/>
+<text x="1015.0" y="774.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">SQS</text>
+<text x="1015.0" y="802.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">排入保管箱 ID</text>
+<rect x="1170" y="736" width="210" height="86" rx="12" fill="#1A2048" stroke="#73E8CF" stroke-width="2.5"/>
+<text x="1275.0" y="774.5" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">交付 Lambda</text>
+<text x="1275.0" y="802.5" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">複核後解鎖</text>
+<rect x="910" y="868" width="210" height="58" rx="12" fill="#1A2048" stroke="#73E8CF" stroke-width="2.5"/>
+<text x="1015.0" y="906.0" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">死信佇列 DLQ</text>
+<rect x="1510" y="200" width="310" height="130" rx="12" fill="#1A2048" stroke="#B6AEFF" stroke-width="2.5"/>
+<text x="1665.0" y="247.0" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">S3 私有儲存桶</text>
+<text x="1665.0" y="275.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">保管箱附件</text>
+<text x="1665.0" y="302.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">個人頭像</text>
+<rect x="1510" y="400" width="310" height="190" rx="12" fill="#1A2048" stroke="#B6AEFF" stroke-width="2.5"/>
+<text x="1665.0" y="450.0" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">DynamoDB 四張資料表</text>
+<text x="1665.0" y="478.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">Vaults 保管箱</text>
+<text x="1665.0" y="505.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">Members 成員與權限</text>
+<text x="1665.0" y="532.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">Files 附件資訊</text>
+<text x="1665.0" y="559.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">Events 事件紀錄</text>
+<rect x="1510" y="680" width="310" height="130" rx="12" fill="#1A2048" stroke="#73E8CF" stroke-width="2.5"/>
+<text x="1665.0" y="727.0" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">SNS</text>
+<text x="1665.0" y="755.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">個人通知主題</text>
+<text x="1665.0" y="782.0" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="middle">寄送 Email</text>
+<rect x="1510" y="994" width="310" height="66" rx="12" fill="#1A2048" stroke="#73E8CF" stroke-width="2.5"/>
+<text x="1665.0" y="1036.0" font-size="24" fill="#F2F3FC" font-weight="700" text-anchor="middle">使用者信箱</text>
+<path d="M270 235H386" fill="none" stroke="#B6AEFF" stroke-width="3.5" marker-end="url(#v)"/>
+<path d="M600 235H646" fill="none" stroke="#B6AEFF" stroke-width="3.5" marker-end="url(#v)"/>
+<path d="M270 403H386" fill="none" stroke="#B6AEFF" stroke-width="3.5" marker-end="url(#v)" marker-start="url(#v)"/>
+<path d="M270 539H386" fill="none" stroke="#B6AEFF" stroke-width="3.5" marker-end="url(#v)"/>
+<path d="M600 539H646" fill="none" stroke="#B6AEFF" stroke-width="3.5" marker-end="url(#v)"/>
+<path d="M495 492V450" fill="none" stroke="#B6AEFF" stroke-width="3.5" marker-end="url(#v)" stroke-dasharray="9 7"/>
+<text x="507" y="479" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="start">驗證依據</text>
+<path d="M755 496V403H604" fill="none" stroke="#B6AEFF" stroke-width="3.5" marker-end="url(#v)"/>
+<text x="772" y="430" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="start">查詢使用者名冊</text>
+<path d="M860 539H1476" fill="none" stroke="#B6AEFF" stroke-width="3.5" marker-end="url(#v)" marker-start="url(#v)"/>
+<text x="884" y="522" font-size="22" fill="#C3CBE6" font-weight="400" text-anchor="start">讀寫資料、產生短效網址、寄邀請信</text>
+<path d="M155 190V48H1665V196" fill="none" stroke="#B6AEFF" stroke-width="3.5" marker-end="url(#v)" marker-start="url(#v)"/>
+<text x="350" y="34" font-size="22" fill="#F2F3FC" font-weight="700" text-anchor="start">附件由瀏覽器用短效網址直接上傳、下載</text>
+<path d="M600 779H646" fill="none" stroke="#73E8CF" stroke-width="3.5" marker-end="url(#m)"/>
+<path d="M860 779H906" fill="none" stroke="#73E8CF" stroke-width="3.5" marker-end="url(#m)"/>
+<path d="M1120 779H1166" fill="none" stroke="#73E8CF" stroke-width="3.5" marker-end="url(#m)"/>
+<path d="M1380 779H1476" fill="none" stroke="#73E8CF" stroke-width="3.5" marker-end="url(#m)" marker-start="url(#m)"/>
+<path d="M755 736V694H1476" fill="none" stroke="#73E8CF" stroke-width="3.5" marker-end="url(#m)" marker-start="url(#m)"/>
+<text x="780" y="678" font-size="22" fill="#C3CBE6" font-weight="400" text-anchor="start">讀取狀態、寄提醒、清理到期資料</text>
+<path d="M1015 822V864" fill="none" stroke="#73E8CF" stroke-width="3.5" marker-end="url(#m)"/>
+<text x="1032" y="851" font-size="20" fill="#C3CBE6" font-weight="400" text-anchor="start">收取 4 次仍失敗</text>
+<path d="M1665 810V990" fill="none" stroke="#73E8CF" stroke-width="3.5" marker-end="url(#m)"/>
+<path d="M40 1012H100" stroke="#B6AEFF" stroke-width="5"/><path d="M400 1012H460" stroke="#73E8CF" stroke-width="5"/>
+<text x="114" y="1019" font-size="21" fill="#C3CBE6" font-weight="400" text-anchor="start">使用者操作時執行</text>
+<text x="474" y="1019" font-size="21" fill="#C3CBE6" font-weight="400" text-anchor="start">雲端排程自動執行，不需開著網頁</text></svg>

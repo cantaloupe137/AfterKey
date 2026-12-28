@@ -1,44 +1,9 @@
-import { useFeedback } from './Feedback'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Badge, useFeed } from './NotificationFeed'
 import { formatDate } from '../lib/rules'
 import { Icon } from './Midnight'
 import '../notifications.css'
-import { notifications } from '../services/api'
-
-function EmailSettings() {
-  const { notify } = useFeedback()
-  const [open,setOpen]=useState(false)
-  const [message,setMessage]=useState('')
-  const [busy,setBusy]=useState(false)
-  async function update(email?:string) {
-    setBusy(true)
-    try {
-      const {state}=await notifications(email)
-      if (email) notify(state === 'active' ? '已訂閱解鎖通知。' : '請到信箱確認訂閱。', 'info')
-      setMessage({off:'尚未訂閱',pending:'等待確認，請到信箱點選 Confirm subscription。',active:'已訂閱。可從通知信底部取消訂閱。'}[state])
-    } catch(e) { setMessage(String(e)) }
-    finally { setBusy(false) }
-  }
-  return <div className="relative">
-    <button className="text-sm text-cyan-200" onClick={()=>{setOpen(!open); if(!open) void update()}}>電子郵件通知設定</button>
-    {open && <form className="mt-3 space-y-3 rounded-xl border border-white/15 bg-slate-950/50 p-3 text-sm" onSubmit={e=>{
-      e.preventDefault()
-      void update(String(new FormData(e.currentTarget).get('email')).trim())
-    }}>
-      <div className="flex justify-between"><strong>我的解鎖通知</strong><button type="button" onClick={()=>setOpen(false)}>關閉</button></div>
-      <p>僅在你是接收者時通知。請用獲准的課堂測試信箱，確認信由 AWS SNS 寄出。</p>
-      <p className="text-cyan-200" role="status">{message}</p>
-      {message==='尚未訂閱' && <>
-        <input required name="email" type="email" placeholder="測試信箱" aria-label="測試信箱" className="w-full rounded-lg bg-slate-800 p-3"/>
-        <button disabled={busy} className="rounded-lg bg-violet-600 px-4 py-2">寄出訂閱確認信</button>
-      </>}
-      <button type="button" disabled={busy} className="ml-2" onClick={()=>void update()}>更新狀態</button>
-    </form>}
-  </div>
-}
-
 export default function Notifications() {
   const [open, setOpen] = useState(false)
   const [onlyUnread, setOnlyUnread] = useState(false)
@@ -101,7 +66,7 @@ export default function Notifications() {
           {!m.read && <span className="unread-dot" aria-label="未讀"/>}
         </Link>)}
       </div>
-      <div className="p-4"><EmailSettings /></div>
+      <div className="p-4"><Link to="/profile" className="text-sm text-cyan-200 hover:underline">個人設定與電子郵件通知</Link></div>
     </section>}
   </div>
 }

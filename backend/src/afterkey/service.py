@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import uuid
+import time
 from datetime import datetime, timezone
 from typing import Any
 
 from .auth import Caller
+from .delivery import policy, expiry
 from .http import ApiError
 from .repository import VaultRepository
 from .validation import validate_create_input
@@ -14,6 +16,12 @@ from .validation import validate_create_input
 MEMBER_FIELDS = ("userId", "name", "canApprove", "isRecipient", "approved", "approvedAt")
 FILE_FIELDS = ("fileId", "fileName", "fileSize", "uploadedAt")
 EVENT_FIELDS = ("eventId", "eventType", "userId", "timestamp", "description")
+
+
+def private_note(value):
+    if not isinstance(value, str) or len(value) > 2000:
+        raise ApiError(400, "私人留言限 2000 字")
+    return value.strip()
 
 
 def now_iso() -> str:
@@ -41,6 +49,9 @@ def to_vault(item: dict, members: list[dict], files: list[dict], events: list[di
     files = sorted(files, key=lambda f: (f.get("uploadedAt") or "", f.get("fileId", "")))
     events = sorted(events, key=lambda e: (e.get("timestamp") or "", e.get("eventId", "")))
     return {
+        **({"handoff":item["handoff"]} if item.get("handoff") else {}),
+        **({"expiresAt":expiry(item)} if expiry(item) else {}),
+        **({"checkInMembers": item["checkInMembers"]} if "checkInMembers" in item else {}),
         **({"revision": item["revision"]} if "revision" in item else {}),
         "vaultId": item["vaultId"],
         "ownerId": owner_id,
@@ -51,8 +62,9 @@ def to_vault(item: dict, members: list[dict], files: list[dict], events: list[di
         "createdAt": item.get("createdAt"),
         "unlockedAt": item.get("unlockedAt"),
         "lastCheckInAt": item.get("lastCheckInAt"),
-        "members": [_pick(m, MEMBER_FIELDS) for m in members],
-        "files": [_pick(f, FILE_FIELDS) for f in files],
+        "members": [{**_pick(m, MEMBER_FIELDS), **({"receivedAt":m["receivedAt"]} if m.get("receivedAt") else {}), **({"confirmedAt": m["confirmedAt"]} if m.get("confirmedAt") else {})}
+                    for m in members],
+        "files": [{**_pick(f, FILE_FIELDS), **({"sha256":f["sha256"]} if f.get("sha256") else {})} for f in files],
         "events": [dict(_pick(e, EVENT_FIELDS), read=True)
                    if viewer and viewer in e.get("readBy", []) else _pick(e, EVENT_FIELDS)
                    for e in events],
@@ -103,6 +115,9 @@ class VaultService:
             )
 
         vault = {
+            "privateNote": private_note(body.get("privateNote", "")),
+            "checkInMembers": [m["userId"] for m in members if m["userId"] != caller.user_id
+                               and (m["canApprove"] or m["isRecipient"])],
             "vaultId": vault_id,
             "ownerId": caller.user_id,
             "title": data.title,
@@ -115,6 +130,11 @@ class VaultService:
             "lastCheckInAt": ts,
         }
 
+        settings = policy(body.get("handoff",{}),members,caller.user_id,data.rules)
+        if settings:
+            vault["handoff"] = settings
+            if data.seal:
+                vault["sealedAt"] = ts
         planned = [("CREATED", "建立保管箱" if data.seal else "建立草稿")]
         if len(members) > 1:
             planned.append(("MEMBERS_INVITED", f"邀請 {len(members) - 1} 位成員"))
@@ -159,7 +179,15 @@ class VaultService:
         members = self.repo.list_members(vault_id)
         if not self._can_view(caller, item, members):
             raise ApiError(403, "你沒有權限查看這個保管箱")
-        return to_vault(item, members, self.repo.list_files(vault_id), self.repo.list_events(vault_id), caller.user_id)
+        result = to_vault(item, members, self.repo.list_files(vault_id), self.repo.list_events(vault_id), caller.user_id)
+        if item.get("invites") and item["ownerId"] == caller.user_id and item["status"] == "DRAFT":
+            result["invitations"] = [dict(info, id=key) for key,info in item["invites"].items()
+                                     if info["until"] > time.time()]
+        # Never return note text in lists, notifications or audit events.
+        recipient = any(m["userId"] == caller.user_id and m.get("isRecipient") is True for m in members)
+        if item.get("privateNote") and not (expiry(item) and expiry(item)<=now_iso()) and (item["ownerId"] == caller.user_id or (recipient and item["status"] == "UNLOCKED")):
+            result["privateNote"] = item["privateNote"]
+        return result
 
     @staticmethod
     def _can_view(caller: Caller, item: dict, members: list[dict]) -> bool:

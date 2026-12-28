@@ -17,7 +17,9 @@ try:
 except ImportError:
     from rule_engine.evaluator import eligible, reminders
 from afterkey.storage import topic_name
-from afterkey.lifecycle import cleanup
+from afterkey.lifecycle import cleanup, transition
+from afterkey.auth import Caller
+from afterkey.delivery import failover, alert, expiry, iso
 
 
 def notify(uid, message):
@@ -45,13 +47,27 @@ def scan(event, context):
                 expired.append(v)
                 continue
             try:
+                if expiry(v) and expiry(v)<=iso(now):
+                    transition(repo, Caller(v['ownerId'],'system'), vid, 'trash', {}, expired=v)
+                    continue
+                if v['status']=='LOCKED' and v.get('handoff'):
+                    uid = alert(repo,v,now)
+                    if uid:
+                        prefix = '【展示】' if v['handoff'].get('demo') else ''
+                        try:
+                            notify(uid,prefix+'DigitalWill 擁有者逾期未確認，請登入查看並協助聯繫。')
+                        except Exception:
+                            log.exception('Contact email failed; in-app alert recorded')
+                    if v['handoff'].get('backup') and failover(repo,v,repo.list_members(vid),now):
+                        notify(v['handoff']['backup'],'DigitalWill 備援接收權已啟用，請登入簽到。')
+                        continue
                 pending = v.get('status') == 'UNLOCKED' and v.get('deliveryStatus') == 'PENDING'
                 if not pending and v.get('status') != 'LOCKED':
                     continue
                 if not pending and not eligible(v, repo.list_members(vid), now):
                     for marker,stage in reminders(v,now):
                         try:
-                            notify(v['ownerId'],f'DigitalWill 未簽到提醒（第 {stage} 次），目前處於 24 小時緩衝期，請登入簽到。')
+                            notify(v['ownerId'],f'DigitalWill 未簽到提醒（第 {stage} 次），目前處於緩衝期，請登入簽到。')
                             repo.client.update_item(TableName=repo.vaults_table,
                                 Key=serialize({'vaultId':vid}), UpdateExpression='ADD reminded :m',
                                 ConditionExpression='lastCheckInAt=:last',
@@ -62,6 +78,9 @@ def scan(event, context):
             except (ValueError, KeyError, TypeError, OverflowError) as exc:
                 log.warning('Invalid vault %s: %s', vid, type(exc).__name__)
                 invalid += 1
+                continue
+            except Exception:
+                log.exception('Vault transition failed; retry on next scan %s',vid)
                 continue
             sqs.send_message(QueueUrl=os.environ['QUEUE_URL'], MessageBody=json.dumps({'vaultId': vid}))
             sent += 1
@@ -82,18 +101,22 @@ def deliver(repo, vid):
         return
     now = datetime.now(timezone.utc)
     ts = now.isoformat(timespec='milliseconds').replace('+00:00','Z')
+    if expiry(v) and expiry(v)<=ts:
+        return
     if v['status'] == 'LOCKED':
         if not eligible(v, repo.list_members(vid), now):
             return
         audit = dict(vaultId=vid, eventId=ts+'#UNLOCKED', eventType='UNLOCKED',
                      userId='system', timestamp=ts, description='解鎖條件成立')
+        guard = 'revision=:rev' if 'revision' in v else 'attribute_not_exists(revision)'
+        revision = {':rev':v['revision']} if 'revision' in v else {}
         client.transact_write_items(TransactItems=[
             {'Update':dict(TableName=repo.vaults_table, Key=key,
-                ConditionExpression='#s=:locked AND lastCheckInAt=:last AND #r=:rules',
+                ConditionExpression='#s=:locked AND lastCheckInAt=:last AND #r=:rules AND '+guard,
                 UpdateExpression='SET #s=:open, unlockedAt=:ts, updatedAt=:ts, deliveryStatus=:pending',
                 ExpressionAttributeNames={'#s':'status','#r':'rules'},
                 ExpressionAttributeValues=serialize({':locked':'LOCKED',':last':v['lastCheckInAt'],
-                    ':rules':v['rules'],':open':'UNLOCKED',':ts':ts,':pending':'PENDING'}))},
+                    ':rules':v['rules'],':open':'UNLOCKED',':ts':ts,':pending':'PENDING',**revision}))},
             {'Put':dict(TableName=repo.events_table, Item=serialize(audit))}
         ])
         log.info('Unlocked %s',vid)

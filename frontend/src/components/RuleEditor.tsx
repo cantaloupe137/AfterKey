@@ -34,12 +34,13 @@ const inputCls =
   'rounded-lg border border-white/10 bg-slate-900/70 px-3 py-1.5 text-sm text-white outline-none focus:border-violet-400'
 
 interface Props {
+  demo?:boolean
   value: RuleGroup
   onChange: (next: RuleGroup) => void
   approverCount: number
 }
 
-export default function RuleEditor({ value, onChange, approverCount }: Props) {
+export default function RuleEditor({ value, onChange, approverCount, demo }: Props) {
   const conditions = value.conditions as LeafCondition[]
 
   const update = (i: number, c: LeafCondition) =>
@@ -119,7 +120,7 @@ export default function RuleEditor({ value, onChange, approverCount }: Props) {
                   onChange={(e) => update(i, { type: 'INACTIVITY', days: Number(e.target.value) })}
                   className={`${inputCls} w-24`}
                 />
-                天未確認，另加 24 小時緩衝期
+                {demo?'分鐘未確認，另加 1 分鐘緩衝期':'天未確認，另加 24 小時緩衝期'}
               </label>
             )}
 
@@ -140,7 +141,7 @@ export default function RuleEditor({ value, onChange, approverCount }: Props) {
           <button
             key={t}
             type="button"
-            onClick={() => add(t)}
+            onClick={() => t==='INACTIVITY' && demo ? onChange({...value,conditions:[...conditions,{type:t,days:1}]}) : add(t)}
             className="rounded-lg border border-dashed border-white/20 px-3 py-1.5 text-sm text-slate-300 hover:border-violet-400 hover:text-white"
           >
             ＋ {TYPE_LABEL[t]}
@@ -150,7 +151,7 @@ export default function RuleEditor({ value, onChange, approverCount }: Props) {
 
       {conditions.length > 0 && (
         <p className="rounded-lg bg-violet-500/10 px-3 py-2 text-sm text-violet-100">
-          白話說明：{describeRule(value)} 時解鎖
+          白話說明：{describeRule(value,demo)} 時解鎖
         </p>
       )}
 

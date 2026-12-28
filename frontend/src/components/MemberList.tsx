@@ -14,7 +14,7 @@ export default function MemberList({ members, ownerId }: { members: VaultMember[
             />
             <div>
               <p className="text-sm text-slate-100">
-                {m.name}
+                <span className="break-all">{m.name}</span>
                 {m.userId === ownerId && <span className="ml-2 rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] text-violet-200">擁有者</span>}
               </p>
               <p className="text-xs text-slate-500">

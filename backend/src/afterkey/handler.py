@@ -15,6 +15,8 @@ import logging
 import re
 
 from .auth import get_caller
+from .invitations import invite
+from .avatar import avatar
 from .lifecycle import list_trash, transition
 from .actions import change, directory, mark_read
 from .storage import attachment, notification
@@ -72,6 +74,16 @@ def lambda_handler(event, context=None):
     try:
         method, template, params = _route(event or {})
         service = get_service()
+        if template == "/vaults/{id}/invite" and method == "POST":
+            response = json_response(200, invite(service.repo, get_caller(event), params["id"], parse_json_body(event), event))
+            response["headers"]["Cache-Control"] = "private, no-store"
+            return response
+        if template == "/vaults/profile/avatar" and method in ("GET", "POST"):
+            result = avatar(get_caller(event).user_id, method,
+                            parse_json_body(event) if method == "POST" else None)
+            response = json_response(200, result)
+            response["headers"]["Cache-Control"] = "private, no-store"
+            return response
         if method == "POST" and template in {
             "/vaults/{id}/trash", "/vaults/{id}/restore", "/vaults/{id}/purge", "/vaults/{id}/reopen"
         }:
@@ -92,10 +104,9 @@ def lambda_handler(event, context=None):
                                  template.split("/")[-1],parse_json_body(event)))
 
         if method == "GET" and template == "/users":
-            get_caller(event)
-            return json_response(200, directory())
+            return json_response(200, directory(get_caller(event).user_id, service.repo))
         if method == "POST" and template in {
-            "/vaults/{id}/seal", "/vaults/{id}/approve", "/vaults/{id}/check-in", "/vaults/{id}/cancel"
+            "/vaults/{id}/receive", "/vaults/{id}/seal", "/vaults/{id}/approve", "/vaults/{id}/check-in", "/vaults/{id}/cancel"
         }:
             return json_response(200, change(service, get_caller(event), params["id"], template.split("/")[-1],
                                              parse_json_body(event) if event.get("body") else {}))

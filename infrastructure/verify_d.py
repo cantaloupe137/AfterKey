@@ -61,7 +61,7 @@ def verify():
     outsider_id, outsider = login()
     for _ in range(12):
         directory = request(token,'/users')
-        if {owner,member,outsider_id} <= {u['userId'] for u in directory}:
+        if {owner} == {u['userId'] for u in directory}:
             break
         time.sleep(2)
     else:
@@ -100,6 +100,7 @@ def verify():
         assert request(token,'/'+vid+'/seal',{})['status']=='LOCKED'
         request(invited,'/'+vid+'/cancel',{},expected=403)
         request(token,'/'+vid+'/check-in',{})
+        request(invited,'/'+vid+'/check-in',{})
         request(invited,'/'+vid+'/approve',{})
         request(invited,'/'+vid+'/approve',{},expected=409)
         assert sum(m['approved'] for m in request(token,'/'+vid)['members'])==1

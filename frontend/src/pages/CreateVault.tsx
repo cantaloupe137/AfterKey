@@ -3,6 +3,9 @@ import FileDrop from '../components/FileDrop'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import {Settings} from '../components/Handoff'
+import {hasInactivity} from '../lib/rules'
+import type {Handoff} from '../types'
 import RuleEditor from '../components/RuleEditor'
 import { validateRule } from '../lib/rules'
 import { createVault, uploadFiles, sealVault, listUsers, me } from '../services/api'
@@ -39,7 +42,9 @@ export default function CreateVault() {
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [privateNote, setPrivateNote] = useState('')
   const [members, setMembers] = useState<Record<string, MemberDraft>>({})
+  const [handoff,setHandoff]=useState<Handoff>({})
   const [rules, setRules] = useState<RuleGroup>(defaultRules)
   const [errors, setErrors] = useState<string[]>([])
   const [files, setFiles] = useState<File[]>([])
@@ -61,7 +66,7 @@ export default function CreateVault() {
     e.preventDefault()
     const errs: string[] = []
     if (!title.trim()) errs.push('請輸入保管箱名稱')
-    {
+    if (seal) {
       errs.push(...validateRule(rules, approverCount))
       if (!(users ?? []).some((u) => draftOf(u.userId).selected && draftOf(u.userId).isRecipient)) errs.push('請至少指定一位接收者')
     }
@@ -77,6 +82,7 @@ export default function CreateVault() {
       const v = await createVault({
         title,
         description,
+        privateNote, handoff,
         rules,
         files: [],
         seal: seal && !files.length,
@@ -117,8 +123,14 @@ export default function CreateVault() {
           <input value={title} onChange={(e) => setTitle(e.target.value)} className={field} placeholder="例如：時光膠囊" />
         </label>
         <label className="block space-y-1">
-          <span className="text-sm text-slate-300">描述</span>
+          <span className="text-sm text-slate-300">描述（全體成員可見）</span>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className={field} placeholder="例如：畢業後一起打開的影片" />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-sm text-violet-200">私人留言（選填）</span>
+          <textarea value={privateNote} onChange={e=>setPrivateNote(e.target.value)} maxLength={2000}
+            rows={4} className={field} placeholder="寫給未來收到這份資料的人…"/>
+          <span className="block text-xs text-slate-400">你可以預覽，解鎖後才開放給指定接收者。{privateNote.length} / 2000</span>
         </label>
       </section>
 
@@ -130,6 +142,7 @@ export default function CreateVault() {
 
       <section className="glass space-y-3 p-5">
         <h2 className="font-medium text-white">3. 成員與權限</h2>{userError && <p role="alert">{userError}</p>}
+        <p className="text-sm text-cyan-200">找不到接收者？先儲存草稿，再從草稿頁用電子郵件邀請。等對方接受後再封存。</p>
         <ul className="divide-y divide-white/5">
           {(users ?? []).map((u) => {
             const d = draftOf(u.userId)
@@ -138,7 +151,7 @@ export default function CreateVault() {
               <li key={u.userId} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3">
                 <label className="flex min-w-40 items-center gap-2 text-sm text-slate-100">
                   <input type="checkbox" checked={d.selected} disabled={isOwner} onChange={(e) => patch(u.userId, { selected: e.target.checked })} />
-                  {u.name}
+                  <span className="break-all">{u.name}</span>
                   {isOwner && <span className="text-xs text-violet-300">（我）</span>}
                 </label>
                 <label className="flex items-center gap-1.5 text-sm text-slate-300">
@@ -157,9 +170,14 @@ export default function CreateVault() {
 
       <section className="glass space-y-3 p-5">
         <h2 className="font-medium text-white">4. 解鎖條件</h2>
-        <RuleEditor value={rules} onChange={setRules} approverCount={approverCount} />
+        <p className="text-sm leading-6 text-cyan-200">封存後，除建立者外，每位接收者及同意者都須在最近 30 天內簽到。即使選「任一符合」也必須全員簽到。簽到與投票分開計算。</p>
+        <RuleEditor demo={handoff.demo} value={rules} onChange={setRules} approverCount={approverCount} />
       </section>
 
+      <section className="glass p-5">
+        <Settings value={handoff} change={setHandoff} inactivity={hasInactivity(rules)}
+          members={(users??[]).filter(u=>u.userId!==me()&&draftOf(u.userId).selected).map(u=>({...u,...draftOf(u.userId)}))}/>
+      </section>
       {errors.length > 0 && (
         <ul className="space-y-1 rounded-xl border border-rose-400/30 bg-rose-500/10 p-4 text-sm text-rose-200" role="alert">
           {errors.map((er) => (
